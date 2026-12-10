@@ -1,0 +1,909 @@
+/* ==========================================================================
+   Makeup Store Simulator 3D — HUD Estilo Roblox (Escritorio & Móvil Horizontal)
+   ========================================================================== */
+
+:root {
+  --hud-font: 'Fredoka', 'Nunito', 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+  --hud-capsule-bg: rgba(40, 44, 52, 0.82);
+  --hud-capsule-border: rgba(255, 255, 255, 0.78);
+  --hud-shadow: 0 4px 12px rgba(15, 23, 42, 0.34);
+}
+
+#hud-layer {
+  font-family: var(--hud-font);
+}
+
+/* Mira central */
+#crosshair {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px solid rgba(15, 23, 42, 0.88);
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45), 0 1px 4px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  z-index: 12;
+  transition: transform 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
+}
+
+#crosshair.target-active {
+  transform: translate(-50%, -50%) scale(1.38);
+  border-color: #14532d;
+  background: #22c55e;
+}
+
+/* --------------------------------------------------------------------------
+   Barra Superior Centrada (#hud-top-bar)
+   -------------------------------------------------------------------------- */
+#hud-top-bar {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  z-index: 22;
+  pointer-events: none;
+  max-width: calc(100vw - 260px);
+}
+
+#hud-top-bar > * {
+  pointer-events: auto;
+}
+
+/* Tarjeta Día / Hora */
+#hud-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 92px;
+  background: #ffffff;
+  border: 2.5px solid #1e293b;
+  border-radius: 11px;
+  overflow: hidden;
+  box-shadow: 0 3px 0 rgba(15, 23, 42, 0.35), var(--hud-shadow);
+  text-align: center;
+  line-height: 1.05;
+}
+
+#hud-day-text {
+  background: #e52525;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 9px;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+  white-space: nowrap;
+}
+
+#hud-time-text {
+  color: #0f172a;
+  font-size: 18px;
+  font-weight: 900;
+  padding: 3px 9px 4px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* Cápsula Nivel de Tienda */
+#hud-level {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-width: 150px;
+  padding: 6px 11px 7px;
+  border-radius: 12px;
+  background: var(--hud-capsule-bg);
+  border: 2px solid var(--hud-capsule-border);
+  box-shadow: var(--hud-shadow);
+}
+
+#hud-level-text {
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+  text-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.75);
+  white-space: nowrap;
+}
+
+.hud-xp-track {
+  width: 100%;
+  height: 11px;
+  background: #ffffff;
+  border: 1.5px solid #0f172a;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+#hud-xp-fill {
+  width: 20%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #65ff70 0%, #2ee63e 55%, #16a34a 100%);
+  transition: width 0.28s ease;
+}
+
+/* Cápsula de Dinero */
+#hud-money {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: var(--hud-capsule-bg);
+  border: 2px solid var(--hud-capsule-border);
+  box-shadow: var(--hud-shadow);
+}
+
+.hud-cash-icon {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
+}
+
+#hud-money-value {
+  color: #d8ff2a;
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  -webkit-text-stroke: 0.9px #1a2e05;
+  text-shadow: 0 2px 0 #142603, 0 0 8px rgba(216, 255, 42, 0.22);
+  white-space: nowrap;
+}
+
+/* Botón Abierto / Cerrado */
+#hud-store-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  background: #64748b;
+  color: #ffffff;
+  font-family: var(--hud-font);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 3px 0 rgba(15, 23, 42, 0.35), var(--hud-shadow);
+  transition: transform 0.12s ease, background-color 0.16s ease, border-color 0.16s ease;
+  white-space: nowrap;
+}
+
+#hud-store-toggle:hover {
+  transform: translateY(-1px);
+}
+
+#hud-store-toggle:active {
+  transform: scale(0.95);
+}
+
+#hud-store-toggle.is-open {
+  background: #4cd964;
+  border-color: #ecfdf5;
+  color: #052e16;
+}
+
+#hud-store-toggle svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+/* Botones de Regalo y Tareas */
+.hud-top-icon-btn {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.88);
+  background: var(--hud-capsule-bg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: 0 3px 0 rgba(15, 23, 42, 0.35), var(--hud-shadow);
+  transition: transform 0.12s ease, background-color 0.15s ease;
+}
+
+.hud-top-icon-btn:active {
+  transform: scale(0.93);
+}
+
+#hud-gift-btn {
+  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+  border-color: #fde047;
+}
+
+#hud-gift-btn.is-ready svg {
+  animation: hud-gift-bob 1.8s ease-in-out infinite;
+}
+
+#hud-gift-btn.is-cooldown {
+  background: rgba(51, 65, 85, 0.88);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+#hud-gift-btn.is-cooldown svg {
+  animation: none;
+}
+
+#hud-tasks-btn {
+  background: linear-gradient(180deg, #8b5cf6 0%, #6d28d9 100%);
+  border-color: #f5f3ff;
+}
+
+.hud-top-icon-btn svg {
+  width: 24px;
+  height: 24px;
+}
+
+.hud-btn-badge {
+  position: absolute;
+  right: -6px;
+  bottom: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  border: 1.5px solid #0f172a;
+  background: #22c55e;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 15px;
+  text-align: center;
+  pointer-events: none;
+}
+
+#hud-gift-btn.is-cooldown .hud-btn-badge {
+  background: #334155;
+  color: #e2e8f0;
+}
+
+@keyframes hud-gift-bob {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-2px) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(0) rotate(4deg);
+  }
+  75% {
+    transform: translateY(-1px) rotate(-2deg);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Barra Lateral Izquierda (#hud-left-rail)
+   -------------------------------------------------------------------------- */
+#hud-left-rail {
+  position: fixed;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 22;
+  pointer-events: none;
+}
+
+.hud-rail-btn {
+  pointer-events: auto;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  background: rgba(40, 44, 52, 0.72);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.34);
+  transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.hud-rail-btn:hover {
+  transform: scale(1.07);
+  background: rgba(51, 65, 85, 0.92);
+  border-color: #fde047;
+}
+
+.hud-rail-btn:active {
+  transform: scale(0.94);
+}
+
+.hud-rail-btn svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* --------------------------------------------------------------------------
+   Versión discreta en esquina inferior derecha (#hud-version)
+   -------------------------------------------------------------------------- */
+#hud-version {
+  position: fixed;
+  right: 26px;
+  bottom: 6px;
+  width: 84px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+  z-index: 20;
+}
+
+/* --------------------------------------------------------------------------
+   Avisos Flotantes (#hud-toasts) y Popover Tareas (#hud-tasks-popover)
+   -------------------------------------------------------------------------- */
+#hud-toasts {
+  position: fixed;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  z-index: 26;
+  pointer-events: none;
+  max-width: min(92vw, 420px);
+}
+
+.hud-toast {
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 2px solid #38bdf8;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34);
+  text-align: center;
+  animation: hud-toast-in 0.2s ease-out;
+}
+
+.hud-toast--money,
+.hud-toast--success {
+  border-color: #4cd964;
+  color: #ecfccb;
+}
+
+.hud-toast--warning {
+  border-color: #f59e0b;
+  color: #fef3c7;
+}
+
+@keyframes hud-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+#hud-tasks-popover {
+  position: fixed;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92vw, 330px);
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(24, 28, 38, 0.96);
+  border: 2.5px solid #a78bfa;
+  color: #ffffff;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  z-index: 28;
+  pointer-events: auto;
+  display: none;
+}
+
+#hud-tasks-popover.is-open {
+  display: block;
+}
+
+.hud-tasks-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.hud-tasks-header h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 900;
+  color: #fde047;
+}
+
+.hud-tasks-close {
+  border: none;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.hud-tasks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hud-task-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.hud-task-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.hud-task-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.hud-task-meta {
+  font-size: 11px;
+  font-weight: 700;
+  color: #cbd5e1;
+  margin-top: 2px;
+}
+
+.hud-task-claim {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: none;
+  font-family: var(--hud-font);
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+  background: #22c55e;
+  color: #052e16;
+}
+
+.hud-task-claim[disabled] {
+  background: rgba(148, 163, 184, 0.28);
+  color: #cbd5e1;
+  cursor: default;
+}
+
+/* --------------------------------------------------------------------------
+   Responsivo para móvil horizontal y pantallas estrechas
+   -------------------------------------------------------------------------- */
+@media (max-width: 960px) {
+  #hud-top-bar {
+    left: 60px;
+    right: 118px;
+    transform: none;
+    max-width: none;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 5px;
+    top: 8px;
+  }
+
+  #hud-clock {
+    min-width: 78px;
+  }
+
+  #hud-day-text {
+    font-size: 10px;
+    padding: 2px 6px;
+  }
+
+  #hud-time-text {
+    font-size: 15px;
+    padding: 2px 6px 3px;
+  }
+
+  #hud-level {
+    min-width: 122px;
+    padding: 4px 8px 5px;
+  }
+
+  #hud-level-text {
+    font-size: 11px;
+  }
+
+  #hud-money {
+    padding: 5px 9px;
+    gap: 5px;
+  }
+
+  #hud-money-value {
+    font-size: 15px;
+  }
+
+  #hud-store-toggle {
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+
+  .hud-top-icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .hud-top-icon-btn svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+@media (max-height: 460px) {
+  #hud-left-rail {
+    left: 10px;
+    top: 44%;
+    gap: 6px;
+  }
+
+  .hud-rail-btn {
+    width: 38px;
+    height: 38px;
+  }
+
+  .hud-rail-btn svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  #hud-toasts {
+    top: 56px;
+  }
+}
+
+@media (max-width: 640px) {
+  #hud-left-rail {
+    left: 10px;
+    gap: 7px;
+  }
+
+  .hud-rail-btn {
+    width: 42px;
+    height: 42px;
+  }
+
+  .hud-rail-btn svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  #hud-version {
+    right: 18px;
+    bottom: 4px;
+    width: 76px;
+  }
+
+  #hud-toasts {
+    top: 94px;
+  }
+
+  #hud-tasks-popover {
+    top: 92px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Selector Discreto de Calidad Gráfica (#hud-graphics-selector)
+   -------------------------------------------------------------------------- */
+#hud-graphics-selector {
+  position: fixed;
+  top: 58px;
+  right: 14px;
+  z-index: 24;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  background: rgba(15, 23, 42, 0.78);
+  color: #ffffff;
+  font-family: var(--hud-font);
+  font-size: 11px;
+  font-weight: 800;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+}
+
+#hud-graphics-selector .gfx-label {
+  color: #cbd5e1;
+  padding: 0 3px 0 2px;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+#hud-graphics-selector .gfx-btn {
+  border: none;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 3px 7px;
+  cursor: pointer;
+  line-height: 1.15;
+  transition: background-color 0.14s ease, color 0.14s ease, transform 0.1s ease;
+}
+
+#hud-graphics-selector .gfx-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+#hud-graphics-selector .gfx-btn:active {
+  transform: scale(0.94);
+}
+
+#hud-graphics-selector .gfx-btn.is-active {
+  background: #4cd964;
+  color: #052e16;
+}
+
+@media (max-width: 640px), (max-height: 460px) {
+  #hud-graphics-selector {
+    top: 48px;
+    right: 8px;
+    padding: 3px 5px;
+    gap: 3px;
+  }
+
+  #hud-graphics-selector .gfx-label {
+    display: none;
+  }
+
+  #hud-graphics-selector .gfx-btn {
+    padding: 3px 6px;
+    font-size: 10px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Sección 8 — Botón Menú de Sistema (≡) y Botón Opcional "Finalizar día"
+   -------------------------------------------------------------------------- */
+#hud-system-btn {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 25;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  background: var(--hud-capsule-bg);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 3px 0 rgba(15, 23, 42, 0.38), var(--hud-shadow);
+  transition: transform 0.12s ease, background-color 0.16s ease;
+}
+
+#hud-system-btn:hover {
+  background: rgba(51, 65, 85, 0.94);
+  transform: translateY(-1px);
+}
+
+#hud-system-btn:active {
+  transform: scale(0.93);
+}
+
+#hud-system-btn svg {
+  width: 22px;
+  height: 22px;
+}
+
+#hud-end-day-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 2px solid #fde047;
+  background: linear-gradient(180deg, #4338ca 0%, #312e81 100%);
+  color: #fffbeb;
+  font-family: var(--hud-font);
+  font-size: 12.5px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 3px 0 rgba(15, 23, 42, 0.45), var(--hud-shadow);
+  transition: transform 0.12s ease, filter 0.15s ease;
+}
+
+#hud-end-day-btn.is-visible {
+  display: inline-flex;
+}
+
+#hud-end-day-btn:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
+#hud-end-day-btn:active {
+  transform: scale(0.95);
+}
+
+@media (max-width: 640px), (max-height: 460px) {
+  #hud-system-btn {
+    top: 8px;
+    left: 8px;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+
+  #hud-system-btn svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  #hud-end-day-btn {
+    padding: 6px 9px;
+    font-size: 11px;
+  }
+
+  #hud-top-bar {
+    left: 52px;
+    right: 112px;
+    gap: 4px;
+  }
+
+  #hud-clock {
+    min-width: 68px;
+  }
+
+  #hud-level {
+    min-width: 110px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Botones secundarios de Cajas (#btn-box-open [F] y #btn-unstock [Q])
+   -------------------------------------------------------------------------- */
+#btn-box-open,
+#btn-unstock {
+  position: fixed;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.78);
+  background: rgba(15, 23, 42, 0.78);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  z-index: 20;
+  opacity: 0.72;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.34);
+  transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+}
+
+#btn-box-open {
+  right: 120px;
+  bottom: 34px;
+}
+
+#btn-unstock {
+  right: 38px;
+  bottom: 122px;
+}
+
+#btn-box-open:active,
+#btn-unstock:active {
+  transform: scale(0.92);
+}
+
+#btn-box-open.is-ready {
+  opacity: 1;
+  border-color: #f59e0b;
+  background: rgba(146, 64, 14, 0.9);
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.55), 0 5px 14px rgba(0, 0, 0, 0.35);
+}
+
+#btn-unstock.is-ready {
+  opacity: 1;
+  border-color: #38bdf8;
+  background: rgba(12, 74, 110, 0.9);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.55), 0 5px 14px rgba(0, 0, 0, 0.35);
+}
+
+#btn-box-open svg,
+#btn-unstock svg {
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+}
+
+#btn-box-open .interact-key,
+#btn-unstock .interact-key {
+  font-size: 10px;
+  font-weight: 900;
+  color: rgba(255, 255, 255, 0.92);
+  line-height: 1;
+}
+
+body[data-modal-open="true"] #btn-box-open,
+body[data-modal-open="true"] #btn-unstock,
+body[data-placement-active="true"] #btn-box-open,
+body[data-placement-active="true"] #btn-unstock {
+  display: none;
+}
+
+@media (max-width: 640px), (max-height: 460px) {
+  #btn-box-open,
+  #btn-unstock {
+    width: 50px;
+    height: 50px;
+  }
+
+  #btn-box-open {
+    right: 102px;
+    bottom: 24px;
+  }
+
+  #btn-unstock {
+    right: 28px;
+    bottom: 108px;
+  }
+
+  #btn-box-open svg,
+  #btn-unstock svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+

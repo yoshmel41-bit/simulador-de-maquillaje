@@ -1,0 +1,6 @@
+{
+  "name": "Makeup Store Simulator 3D",
+  "description": "Simulador 3D low-poly estilo Roblox de tienda de maquillaje en un centro comercial.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

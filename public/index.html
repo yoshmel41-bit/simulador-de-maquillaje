@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Makeup Store Simulator 3D</title>
+
+  <link rel="stylesheet" href="css/hud.css" />
+  <link rel="stylesheet" href="css/modals.css" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      background: #8fd3f4;
+      font-family: 'Fredoka', 'Nunito', 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+      outline: none;
+    }
+
+    #hud-layer,
+    #modal-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    #modal-layer {
+      z-index: 30;
+    }
+
+    /* Botón de alternar cámara arriba a la derecha */
+    #btn-camera-toggle {
+      position: fixed;
+      top: 12px;
+      right: 14px;
+      z-index: 24;
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 13px;
+      border-radius: 12px;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      background: rgba(15, 23, 42, 0.78);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+
+    #btn-camera-toggle:hover {
+      background: rgba(30, 41, 59, 0.92);
+    }
+
+    #btn-camera-toggle:active {
+      transform: scale(0.96);
+    }
+
+    #btn-camera-toggle kbd {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.18);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    /* Joystick virtual táctil (esquina inferior izquierda) */
+    #joystick-zone {
+      position: fixed;
+      left: 24px;
+      bottom: 24px;
+      width: 128px;
+      height: 128px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.34);
+      border: 3px solid rgba(255, 255, 255, 0.55);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+      pointer-events: auto;
+      touch-action: none;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #joystick-knob {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.88);
+      border: 2px solid rgba(15, 23, 42, 0.25);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+      pointer-events: none;
+      transform: translate3d(0, 0, 0);
+      transition: transform 0.06s ease-out;
+    }
+
+    #joystick-zone.active #joystick-knob {
+      transition: none;
+      background: #ffffff;
+    }
+
+    /* Botón de interacción estilo Roblox móvil (esquina inferior derecha) */
+    #btn-interact {
+      position: fixed;
+      right: 26px;
+      bottom: 28px;
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      border: 4px solid #ef4444;
+      background: rgba(15, 23, 42, 0.72);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      pointer-events: auto;
+      touch-action: manipulation;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    #btn-interact:active {
+      transform: scale(0.92);
+    }
+
+    #btn-interact.is-ready {
+      border-color: #22c55e;
+      background: rgba(20, 83, 45, 0.86);
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.65), 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    #btn-interact svg {
+      width: 38px;
+      height: 38px;
+      fill: #ffffff;
+      pointer-events: none;
+    }
+
+    #btn-interact .interact-key {
+      font-size: 10px;
+      font-weight: 800;
+      color: rgba(255, 255, 255, 0.9);
+      letter-spacing: 0.04em;
+      line-height: 1;
+    }
+
+    /* Ayuda plana de controles en escritorio */
+    .controls-hint {
+      position: fixed;
+      left: 50%;
+      bottom: 10px;
+      transform: translateX(-50%);
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 12px;
+      font-weight: 600;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+      pointer-events: none;
+      z-index: 12;
+      white-space: nowrap;
+    }
+
+    body[data-placement-active="true"] .controls-hint,
+    body[data-modal-open="true"] .controls-hint {
+      display: none;
+    }
+
+    @media (max-width: 640px), (max-height: 500px) {
+      .controls-hint {
+        display: none;
+      }
+    }
+
+    @media (max-width: 640px), (max-height: 460px) {
+      #btn-camera-toggle {
+        top: 8px;
+        right: 8px;
+        padding: 6px 10px;
+        font-size: 12px;
+      }
+    }
+
+    @media (max-width: 640px) {
+
+      #joystick-zone {
+        left: 16px;
+        bottom: 18px;
+        width: 112px;
+        height: 112px;
+      }
+
+      #joystick-knob {
+        width: 46px;
+        height: 46px;
+      }
+
+      #btn-interact {
+        right: 18px;
+        bottom: 24px;
+        width: 76px;
+        height: 76px;
+      }
+    }
+  </style>
+</head>
+<body data-state="playing">
+  <canvas id="game-canvas"></canvas>
+
+  <div id="crosshair" aria-hidden="true"></div>
+
+  <!-- Contenedores vacíos listos para las siguientes secciones -->
+  <div id="hud-layer"></div>
+  <div id="modal-layer"></div>
+
+  <!-- Controles táctiles / acción en pantalla -->
+  <div id="joystick-zone" role="region" aria-label="Joystick de movimiento">
+    <div id="joystick-knob"></div>
+  </div>
+
+  <button
+    id="btn-interact"
+    type="button"
+    aria-label="Interactuar"
+    title="Interactuar (E)"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M10.5 2a1.5 1.5 0 0 1 1.5 1.5V10h1V4.5a1.5 1.5 0 0 1 3 0V10h1V6a1.5 1.5 0 0 1 3 0v8.2a6.8 6.8 0 0 1-6.8 6.8h-1.6a6.5 6.5 0 0 1-5.6-3.16l-2.6-4.33a1.4 1.4 0 0 1 2.25-1.64L8.5 13.5V3.5A1.5 1.5 0 0 1 10.5 2z" />
+    </svg>
+    <span class="interact-key">E</span>
+  </button>
+
+  <button
+    id="btn-box-open"
+    type="button"
+    aria-label="Abrir o cerrar solapas"
+    title="Abrir / cerrar solapas (F)"
+  >
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 22v-9" />
+      <path d="M15.17 2.21a1.67 1.67 0 0 1 1.63 0L21 4.57a1.93 1.93 0 0 1 0 3.36L8.82 14.79a1.655 1.655 0 0 1-1.64 0L3 12.43a1.93 1.93 0 0 1 0-3.36z" />
+      <path d="M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13" />
+    </svg>
+    <span class="interact-key">F</span>
+  </button>
+
+  <button
+    id="btn-unstock"
+    type="button"
+    aria-label="Guardar producto en caja"
+    title="Guardar producto en caja (Q)"
+  >
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14" />
+      <path d="M3.3 7l8.7 5 8.7-5" />
+      <path d="M12 22V12" />
+      <path d="M16 18h6" />
+    </svg>
+    <span class="interact-key">Q</span>
+  </button>
+
+  <button
+    id="btn-camera-toggle"
+    type="button"
+    aria-label="Cambiar cámara entre tercera y primera persona"
+  >
+    <span id="camera-mode-label">3ª Persona</span>
+    <kbd>V</kbd>
+  </button>
+
+  <div id="hud-graphics-selector" role="group" aria-label="Calidad gráfica">
+    <span class="gfx-label">Gráficos:</span>
+    <button type="button" class="gfx-btn" data-quality="low">Bajo</button>
+    <button type="button" class="gfx-btn is-active" data-quality="medium">Medio</button>
+    <button type="button" class="gfx-btn" data-quality="high">Alto</button>
+  </div>
+
+  <div class="controls-hint" aria-hidden="true">
+    WASD Mover · Arrastrar ratón Cámara · V Vista · E Interactuar · F Solapas · Q Recoger · M Mover
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

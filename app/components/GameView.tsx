@@ -151,6 +151,8 @@ export default function GameView() {
     store.setStoreOpen(GameState.isOpen, true);
     store.updateLikesDisplay(GameState.likes ?? 12);
     store.applyDecorSettings(GameState.decorSettings);
+    store.updateMarqueeBanner();
+    store.applyExteriorConfig();
     setLightingPreset(GameState.decorSettings?.lights || 'warm');
 
     furniture.spawnSavedPlacedItems(GameState.placedItems);
@@ -464,6 +466,12 @@ export default function GameView() {
     });
 
     const disposeDecoration = initDecorationUI({
+      onUpdateBranding: () => {
+        store.updateMarqueeBanner();
+      },
+      onApplyExterior: () => {
+        store.applyExteriorConfig();
+      },
       onApplyDecorStyle: (action: string, value: string | boolean) => {
         if (action === 'floor') store.setFloorStyle(String(value));
         else if (action === 'wall') store.setWallStyle(String(value));
@@ -625,6 +633,11 @@ export default function GameView() {
 
       if (type === 'decoration') {
         openDecorationKiosk();
+        return;
+      }
+
+      if (type === 'exterior_editor') {
+        openDecorationKiosk(null, 'exterior');
         return;
       }
 

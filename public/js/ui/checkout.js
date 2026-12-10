@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import {
   GameState,
   recordCustomerSale,
+  addStoreLike,
+  addStoreXP,
   formatMoney,
 } from '../core/state.js';
 import { showToast } from './hud.js';
@@ -27,32 +29,59 @@ export function pickCashTender(total) {
 /**
  * Selecciona una frase de diálogo contextual para el cliente en caja.
  */
-export function pickCashierDialogue({ waitTime = 0, hasExpensive = false, faceStyle = 'smiling' } = {}, rng = Math.random) {
+export function pickCashierDialogue(
+  {
+    mood = 'neutral',
+    waitTime = 0,
+    hasExpensive = false,
+    faceStyle = 'smiling',
+    complaintReason = null,
+  } = {},
+  rng = Math.random,
+) {
   const pick = (arr) => arr[Math.floor(rng() * arr.length) % arr.length];
 
-  if (waitTime >= 16) {
+  if (mood === 'impatient' || mood === 'annoyed' || waitTime > 12 || complaintReason) {
+    if (hasExpensive || complaintReason === 'price') {
+      return pick([
+        'Está un poco caro todo hoy, pero ni modo, me urge llevarlo',
+        'Por fin me atienden, llevo rato esperando en la fila',
+        '¿Me cobras rápido por favor? Voy con mucho afán',
+      ]);
+    }
     return pick([
-      'Llevo rato esperando, ¿me cobras rápido por favor?',
-      '¡Por fin! Tengo un poco de prisa hoy',
+      'Por fin me atienden, llevo rato esperando en la fila',
+      '¿Me cobras rápido por favor? Voy con mucho afán',
+      'Está un poco caro todo hoy, pero ni modo, me urge llevarlo',
     ]);
   }
-  if (hasExpensive) {
+
+  if (mood === 'happy' && faceStyle !== 'serious' && rng() < 0.72) {
     return pick([
-      'Está un poco caro, pero me urge llevarlo',
-      '¿Tienes algún descuento? Me salió algo costoso',
+      '¡Buenas! Qué linda mañana, me encantó la tienda',
+      'Hola, qué bonita atención tienen aquí hoy',
+      '¡Por fin conseguí lo que buscaba! Qué lindo local',
     ]);
   }
-  if (faceStyle === 'serious') {
-    return pick([
-      'Ten cuidado con la paleta, es súper frágil',
-      '¿Tienen bolsa? No quiero llevar esto en la mano',
-    ]);
-  }
+
   return pick([
-    '¡Buenas! Qué linda mañana, me encantó la atención',
-    'Hola, todo está súper bonito por aquí',
-    'Qué rápido atienden, muchas gracias',
+    'Ten cuidado al pasar la paleta, que es súper frágil',
+    '¿Me das bolsita por favor? No quiero llevar esto en la mano',
+    'Revisa bien el cambio por favor',
   ]);
+}
+
+function getMoodMeta(mood = 'neutral') {
+  switch (mood) {
+    case 'happy':
+      return { label: 'Amable', icon: '😊', cls: 'is-happy' };
+    case 'impatient':
+      return { label: 'Apurada', icon: '⏱️', cls: 'is-impatient' };
+    case 'annoyed':
+      return { label: 'Inconforme', icon: '😒', cls: 'is-annoyed' };
+    default:
+      return { label: 'Normal', icon: '🙂', cls: 'is-neutral' };
+  }
 }
 
 let audioCtx = null;
@@ -122,9 +151,16 @@ let cashTendered = 0;
 let cashGivenChange = 0;
 let cardInputAmount = '';
 let dialogueText = '';
+let dialogueMood = 'neutral';
+let dialogueFarewellType = ''; // '' | 'warm' | 'dry'
+let checkoutOpenedAt = 0;
+let hadCheckoutError = false;
+let isCompletingPayment = false;
+let farewellTimer = null;
 
 const raycaster = new THREE.Raycaster();
 const pointerNdc = new THREE.Vector2();
+const CHECKOUT_CENTER = { x: 16.0, z: 5.6 };
 
 function clearBeltItems() {
   if (beltGroup && beltGroup.parent) {
@@ -145,12 +181,12 @@ function spawnBeltItemsForCustomer(customer) {
   scene.add(beltGroup);
 
   const items = customer.items || [];
-  const startZ = -2.14;
-  const stepZ = items.length > 1 ? Math.min(0.3, 0.9 / (items.length - 1)) : 0;
+  const startX = CHECKOUT_CENTER.x;
+  const stepX = items.length > 1 ? Math.min(0.25, 0.75 / (items.length - 1)) : 0;
 
   items.forEach((item, idx) => {
     const mesh = furnitureRef.createProductMesh(item.productId, idx);
-    mesh.position.set(16.5, 0.968, startZ + idx * stepZ);
+    mesh.position.set(startX - idx * stepX, 0.968, CHECKOUT_CENTER.z);
     mesh.userData.checkoutItemIndex = idx;
     mesh.traverse((c) => {
       if (c.isMesh) c.userData.checkoutItemIndex = idx;
@@ -163,8 +199,8 @@ function spawnBeltItemsForCustomer(customer) {
 function positionCheckoutCamera() {
   const camera = callbacks.camera;
   if (!camera) return;
-  camera.position.set(15.6, 1.65, -2.2);
-  camera.lookAt(17.15, 1.24, -2.02);
+  camera.position.set(16.0, 1.65, 6.75);
+  camera.lookAt(16.0, 1.15, 4.2);
 }
 
 function scanItemAtIndex(idx) {
@@ -210,38 +246,79 @@ function scanAllRemaining() {
 }
 
 function completeCurrentPayment() {
-  if (!currentCustomer) return;
+  if (!currentCustomer || isCompletingPayment) return;
+  isCompletingPayment = true;
+
   const total = roundCurrency(currentCustomer.total);
+  const elapsedSeconds = (Date.now() - checkoutOpenedAt) / 1000;
+  const wasFast = elapsedSeconds < 10;
+  const hadPriorComplaint =
+    Boolean(currentCustomer.complaintReason) ||
+    currentCustomer.mood === 'annoyed' ||
+    currentCustomer.mood === 'impatient';
+  const isWarmFarewell = wasFast && !hadCheckoutError && !hadPriorComplaint;
+
   const res = recordCustomerSale(total);
   playRegisterChaChing();
 
-  showToast(
-    `Cobro completado +${formatMoney(total)} (+15 XP)`,
-    'money',
-  );
+  if (isWarmFarewell) {
+    const nextLikes = addStoreLike(1);
+    addStoreXP(5);
+    callbacks.onStoreLikeChanged?.(nextLikes);
+    dialogueText = '¡Muchas gracias, todo excelente! Vuelvo pronto';
+    dialogueMood = 'happy';
+    dialogueFarewellType = 'warm';
+    showToast(
+      `Cobro completado +${formatMoney(total)} (+20 XP, +1 ♥ Me gusta)`,
+      'money',
+    );
+  } else {
+    dialogueText = 'Bueno, gracias... ojalá atiendan más rápido la próxima';
+    dialogueMood = currentCustomer.mood === 'impatient' ? 'impatient' : 'annoyed';
+    dialogueFarewellType = 'dry';
+    showToast(
+      `Cobro completado +${formatMoney(total)} (+15 XP)`,
+      'money',
+    );
+  }
 
   callbacks.furnitureRef?.updateRegisterDisplay?.('$0.00');
+  renderCheckoutUI();
+
   const finished = currentCustomer;
-  currentCustomer = null;
-  clearBeltItems();
+  const farewellInfo = {
+    text: dialogueText,
+    tone: isWarmFarewell ? 'positive' : 'warning',
+  };
 
-  if (typeof callbacks.onCompleteCustomer === 'function') {
-    callbacks.onCompleteCustomer(finished, res);
+  if (farewellTimer) {
+    window.clearTimeout(farewellTimer);
   }
 
-  const next = typeof callbacks.onRequestNextCustomer === 'function'
-    ? callbacks.onRequestNextCustomer()
-    : null;
+  farewellTimer = window.setTimeout(() => {
+    farewellTimer = null;
+    isCompletingPayment = false;
+    currentCustomer = null;
+    clearBeltItems();
 
-  if (next) {
-    openCheckout(next);
-  } else {
-    closeCheckout();
-  }
+    if (typeof callbacks.onCompleteCustomer === 'function') {
+      callbacks.onCompleteCustomer(finished, res, farewellInfo);
+    }
+
+    const next = typeof callbacks.onRequestNextCustomer === 'function'
+      ? callbacks.onRequestNextCustomer()
+      : null;
+
+    if (next) {
+      openCheckout(next);
+    } else {
+      closeCheckout();
+    }
+  }, 950);
 }
 
 function handleCardConfirm() {
-  if (!currentCustomer) return;
+  if (!currentCustomer || isCompletingPayment) return;
   const allScanned = scannedIndices.size >= (currentCustomer.items?.length || 0);
   if (!allScanned) {
     showToast('Escanea todos los productos primero', 'warning');
@@ -251,6 +328,7 @@ function handleCardConfirm() {
   const entered = roundCurrency(Number(cardInputAmount));
   const expected = roundCurrency(currentCustomer.total);
   if (!Number.isFinite(entered) || Math.abs(entered - expected) > 0.01) {
+    hadCheckoutError = true;
     showToast(`Ingresa el monto exacto: ${formatMoney(expected)}`, 'error');
     return;
   }
@@ -258,7 +336,7 @@ function handleCardConfirm() {
 }
 
 function handleCashConfirm() {
-  if (!currentCustomer) return;
+  if (!currentCustomer || isCompletingPayment) return;
   const allScanned = scannedIndices.size >= (currentCustomer.items?.length || 0);
   if (!allScanned) {
     showToast('Escanea todos los productos primero', 'warning');
@@ -267,6 +345,7 @@ function handleCashConfirm() {
 
   const changeNeeded = roundCurrency(cashTendered - currentCustomer.total);
   if (Math.abs(cashGivenChange - changeNeeded) > 0.01) {
+    hadCheckoutError = true;
     showToast(`El cambio exacto debe ser ${formatMoney(changeNeeded)}`, 'error');
     return;
   }
@@ -280,6 +359,12 @@ function renderCheckoutUI() {
   const allScanned = scannedIndices.size >= items.length;
   const changeNeeded = roundCurrency(Math.max(0, cashTendered - currentCustomer.total));
   const profileName = currentCustomer.profile?.name || 'Cliente';
+  const moodMeta = getMoodMeta(dialogueMood);
+  const farewellClass = dialogueFarewellType === 'warm'
+    ? 'is-farewell-warm'
+    : dialogueFarewellType === 'dry'
+      ? 'is-farewell-dry'
+      : '';
 
   const chipsHtml = items
     .map((item, idx) => {
@@ -332,8 +417,11 @@ function renderCheckoutUI() {
   }
 
   modalRoot.innerHTML = `
-    <div class="checkout-dialogue" role="status" aria-live="polite">
-      <span class="checkout-customer-tag">${profileName}</span>
+    <div class="checkout-speech-card ${moodMeta.cls} ${farewellClass}" role="status" aria-live="polite">
+      <div class="checkout-speech-header">
+        <span class="checkout-customer-tag">${profileName}</span>
+        <span class="checkout-mood-pill ${moodMeta.cls}">${moodMeta.icon} ${moodMeta.label}</span>
+      </div>
       <p class="checkout-dialogue-text">“${dialogueText}”</p>
     </div>
 
@@ -436,6 +524,11 @@ function handleCanvasPointerDown(e) {
 
 export function openCheckout(customer) {
   if (!modalRoot || !customer) return false;
+  if (farewellTimer) {
+    window.clearTimeout(farewellTimer);
+    farewellTimer = null;
+  }
+  isCompletingPayment = false;
   currentCustomer = customer;
   scannedIndices = new Set();
   scannedTotal = 0;
@@ -443,15 +536,29 @@ export function openCheckout(customer) {
   cashTendered = paymentMethod === 'cash' ? pickCashTender(customer.total) : 0;
   cashGivenChange = 0;
   cardInputAmount = '';
+  checkoutOpenedAt = Date.now();
+  hadCheckoutError = false;
+  dialogueFarewellType = '';
 
   const hasExpensive = (customer.items || []).some((it) => {
     const prod = GameState.products[it.productId];
-    return prod && prod.sellPrice > prod.unitCost * 2.8;
+    const marketPrice = prod?.marketPrice || (prod ? prod.unitCost * 2.4 : 0);
+    return prod && prod.sellPrice > marketPrice * 1.15;
   });
+
+  const resolvedMood = customer.mood && customer.mood !== 'neutral'
+    ? customer.mood
+    : (customer.waitTime || 0) > 12
+      ? 'impatient'
+      : 'happy';
+  dialogueMood = resolvedMood;
+
   dialogueText = pickCashierDialogue({
+    mood: resolvedMood,
     waitTime: customer.waitTime || 0,
     hasExpensive,
     faceStyle: customer.profile?.faceStyle || 'smiling',
+    complaintReason: customer.complaintReason || null,
   });
 
   isOpenState = true;
@@ -469,6 +576,11 @@ export function openCheckout(customer) {
 
 export function closeCheckout() {
   if (!modalRoot) return;
+  if (farewellTimer) {
+    window.clearTimeout(farewellTimer);
+    farewellTimer = null;
+  }
+  isCompletingPayment = false;
   isOpenState = false;
   currentCustomer = null;
   clearBeltItems();

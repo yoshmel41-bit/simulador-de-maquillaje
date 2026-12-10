@@ -6,6 +6,79 @@ import {
   createContactShadow,
   createLightGlowSprite,
 } from '../core/graphics.js';
+import { GameState } from '../core/state.js';
+
+const MARQUEE_PALETTES = {
+  classic_yellow: {
+    bgTop: '#f3ef1a',
+    bgMid: '#e8e600',
+    bgBot: '#d9d400',
+    border: 'rgba(180, 130, 12, 0.55)',
+    text: '#ffffff',
+    stroke: 'rgba(47, 54, 64, 0.85)',
+    trimHex: 0xf5a623,
+    ledHex: 0xfff4e0,
+  },
+  glam_pink: {
+    bgTop: '#f9a8d4',
+    bgMid: '#f472b6',
+    bgBot: '#db2777',
+    border: 'rgba(131, 24, 67, 0.5)',
+    text: '#ffffff',
+    stroke: 'rgba(131, 24, 67, 0.88)',
+    trimHex: 0xf9a8d4,
+    ledHex: 0xffb3d9,
+  },
+  luxury_black_gold: {
+    bgTop: '#27272a',
+    bgMid: '#18181b',
+    bgBot: '#09090b',
+    border: 'rgba(212, 175, 55, 0.85)',
+    text: '#fde047',
+    stroke: 'rgba(69, 26, 3, 0.9)',
+    trimHex: 0xd4af37,
+    ledHex: 0xfde68a,
+  },
+  pastel_lilac: {
+    bgTop: '#e9d5ff',
+    bgMid: '#d8b4fe',
+    bgBot: '#a855f7',
+    border: 'rgba(107, 33, 168, 0.45)',
+    text: '#ffffff',
+    stroke: 'rgba(76, 29, 149, 0.85)',
+    trimHex: 0xe9d5ff,
+    ledHex: 0xf3e8ff,
+  },
+  neon_mint: {
+    bgTop: '#5eead4',
+    bgMid: '#2dd4bf',
+    bgBot: '#0d9488',
+    border: 'rgba(19, 78, 74, 0.55)',
+    text: '#ffffff',
+    stroke: 'rgba(4, 47, 46, 0.88)',
+    trimHex: 0x5eead4,
+    ledHex: 0x99f6e4,
+  },
+};
+
+const AWNING_PALETTES = {
+  pink_white: { stripeA: '#f472b6', stripeB: '#fff8fb', trim: '#be185d' },
+  black_gold: { stripeA: '#18181b', stripeB: '#d4af37', trim: '#facc15' },
+  lilac_cream: { stripeA: '#c084fc', stripeB: '#fdf8ee', trim: '#7e22ce' },
+};
+
+const LANTERN_PALETTES = {
+  copper: { bodyHex: 0xd97736, metalness: 0.78, roughness: 0.3, bulbHex: 0xffc864, glowHex: 0xffd27d },
+  gold: { bodyHex: 0xd4af37, metalness: 0.88, roughness: 0.2, bulbHex: 0xffe082, glowHex: 0xffe49e },
+  neon_pink: { bodyHex: 0xec4899, metalness: 0.55, roughness: 0.25, bulbHex: 0xff4fd8, glowHex: 0xff6ee0 },
+  modern_black: { bodyHex: 0x1e293b, metalness: 0.65, roughness: 0.35, bulbHex: 0xe0f2fe, glowHex: 0xbae6fd },
+};
+
+const CARPET_PALETTES = {
+  pink_gold: { bg: '#f472b6', outer: '#fbbf24', inner: '#fdf2f8', text: '#ffffff', sub: '#fef08a' },
+  red_vip: { bg: '#b91c1c', outer: '#f59e0b', inner: '#fef2f2', text: '#ffffff', sub: '#fde047' },
+  black_gold: { bg: '#18181b', outer: '#d4af37', inner: '#fef3c7', text: '#fde047', sub: '#ffffff' },
+};
 
 export const ESCALATOR_SPEC = {
   startX: 21.2,
@@ -151,107 +224,123 @@ function createStuccoFacadeTextures() {
   return { map, bumpMap };
 }
 
-function createMainStoreSignTexture() {
-  if (typeof document === 'undefined') return null;
-  const width = 2048;
-  const height = 256;
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+function drawMainStoreSignCanvas(canvas, storeName = 'MAKEUP STORE', ownerName = 'josh', marqueeStyle = 'classic_yellow') {
+  if (!canvas) return;
+  const width = canvas.width;
+  const height = canvas.height;
   const ctx = canvas.getContext('2d');
+  const pal = MARQUEE_PALETTES[marqueeStyle] || MARQUEE_PALETTES.classic_yellow;
 
   const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-  bgGrad.addColorStop(0, '#f3ef1a');
-  bgGrad.addColorStop(0.5, '#e8e600');
-  bgGrad.addColorStop(1, '#d9d400');
+  bgGrad.addColorStop(0, pal.bgTop);
+  bgGrad.addColorStop(0.5, pal.bgMid);
+  bgGrad.addColorStop(1, pal.bgBot);
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, width, height);
 
-  ctx.fillStyle = '#fef08a';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
   ctx.fillRect(0, 0, width, 10);
-  ctx.fillStyle = '#b8a800';
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
   ctx.fillRect(0, height - 10, width, 10);
 
-  ctx.strokeStyle = 'rgba(180, 130, 12, 0.45)';
+  ctx.strokeStyle = pal.border;
   ctx.lineWidth = 4;
-  ctx.strokeRect(18, 16, width - 36, height - 32);
+  ctx.strokeRect(14, 16, width - 28, height - 32);
 
-  const cardX = 56;
+  // Tarjeta izquierda con avatar y nombre del dueño
+  const cardX = 28;
   const cardY = 22;
-  const cardW = 206;
+  const cardW = 148;
   const cardH = height - 44;
 
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
-  ctx.roundRect(cardX, cardY, cardW, cardH, 18);
+  ctx.roundRect(cardX, cardY, cardW, cardH, 16);
   ctx.fill();
-  ctx.lineWidth = 6;
+  ctx.lineWidth = 5;
   ctx.strokeStyle = '#d4a017';
   ctx.stroke();
 
   ctx.fillStyle = '#dbeafe';
   ctx.beginPath();
-  ctx.roundRect(cardX + 12, cardY + 12, cardW - 24, cardH - 58, 12);
+  ctx.roundRect(cardX + 10, cardY + 10, cardW - 20, cardH - 54, 10);
   ctx.fill();
 
   const cx = cardX + cardW / 2;
   ctx.fillStyle = '#18181b';
   ctx.beginPath();
-  ctx.roundRect(cx - 44, cardY + 104, 88, 38, 9);
+  ctx.roundRect(cx - 32, cardY + 102, 64, 34, 8);
   ctx.fill();
   ctx.fillStyle = '#f8fafc';
-  ctx.fillRect(cx - 10, cardY + 104, 20, 38);
+  ctx.fillRect(cx - 8, cardY + 102, 16, 34);
   ctx.fillStyle = '#facc15';
   ctx.beginPath();
-  ctx.roundRect(cx - 30, cardY + 42, 60, 58, 12);
+  ctx.roundRect(cx - 24, cardY + 42, 48, 52, 10);
   ctx.fill();
   ctx.fillStyle = '#111827';
-  ctx.fillRect(cx - 33, cardY + 26, 66, 22);
-  ctx.fillRect(cx - 30, cardY + 44, 72, 8);
+  ctx.fillRect(cx - 26, cardY + 26, 52, 20);
+  ctx.fillRect(cx - 24, cardY + 44, 58, 7);
   ctx.fillStyle = '#18181b';
   ctx.beginPath();
-  ctx.arc(cx - 11, cardY + 68, 4.2, 0, Math.PI * 2);
-  ctx.arc(cx + 11, cardY + 68, 4.2, 0, Math.PI * 2);
+  ctx.arc(cx - 9, cardY + 66, 3.6, 0, Math.PI * 2);
+  ctx.arc(cx + 9, cardY + 66, 3.6, 0, Math.PI * 2);
   ctx.fill();
-  ctx.lineWidth = 3.8;
+  ctx.lineWidth = 3.2;
   ctx.strokeStyle = '#18181b';
   ctx.beginPath();
-  ctx.arc(cx, cardY + 72, 13, 0.2 * Math.PI, 0.8 * Math.PI);
+  ctx.arc(cx, cardY + 70, 11, 0.2 * Math.PI, 0.8 * Math.PI);
   ctx.stroke();
 
+  const safeOwner = String(ownerName || 'josh').trim().slice(0, 16) || 'josh';
+  let ownerFontSize = 24;
+  while (ownerFontSize > 12) {
+    ctx.font = `900 ${ownerFontSize}px "Segoe UI", system-ui, sans-serif`;
+    if (ctx.measureText(safeOwner).width <= cardW - 18) break;
+    ownerFontSize -= 1;
+  }
   ctx.fillStyle = '#18181b';
-  ctx.font = '900 32px "Segoe UI", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('josh', cx, cardY + cardH - 22);
+  ctx.fillText(safeOwner, cx, cardY + cardH - 22);
+
+  // Título central de la tienda con autoajuste hasta 22 caracteres
+  const safeStore = (String(storeName || 'MAKEUP STORE').trim().slice(0, 22) || 'MAKEUP STORE').toUpperCase();
+  const maxTitleWidth = width - 380;
+  let titleFontSize = 112;
+  while (titleFontSize > 36) {
+    ctx.font = `900 ${titleFontSize}px "Segoe UI", system-ui, sans-serif`;
+    if (ctx.measureText(safeStore).width <= maxTitleWidth) break;
+    titleFontSize -= 2;
+  }
 
   ctx.save();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = '900 144px "Segoe UI", system-ui, sans-serif';
+  ctx.font = `900 ${titleFontSize}px "Segoe UI", system-ui, sans-serif`;
   ctx.lineJoin = 'round';
-  ctx.lineWidth = 16;
-  ctx.strokeStyle = 'rgba(47, 54, 64, 0.78)';
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.34)';
-  ctx.shadowBlur = 14;
-  ctx.shadowOffsetY = 6;
+  ctx.lineWidth = Math.max(8, Math.round(titleFontSize * 0.13));
+  ctx.strokeStyle = pal.stroke;
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.36)';
+  ctx.shadowBlur = 12;
+  ctx.shadowOffsetY = 5;
 
-  const titleX = width * 0.5;
+  const titleX = width * 0.5 + 10;
   const titleY = height * 0.52;
-  ctx.strokeText('MAKEUP STORE', titleX, titleY);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillText('MAKEUP STORE', titleX, titleY);
+  ctx.strokeText(safeStore, titleX, titleY);
+  ctx.fillStyle = pal.text;
+  ctx.fillText(safeStore, titleX, titleY);
   ctx.restore();
 
-  const medalX = width - 165;
+  // Medalla VIP derecha
+  const medalX = width - 98;
   const medalY = height / 2;
-  const medalR = 98;
+  const medalR = 68;
 
   ctx.save();
   const medalGrad = ctx.createRadialGradient(
-    medalX - 24,
-    medalY - 26,
-    12,
+    medalX - 16,
+    medalY - 18,
+    8,
     medalX,
     medalY,
     medalR,
@@ -262,7 +351,7 @@ function createMainStoreSignTexture() {
   medalGrad.addColorStop(1, '#92400e');
 
   ctx.shadowColor = 'rgba(0, 0, 0, 0.32)';
-  ctx.shadowBlur = 12;
+  ctx.shadowBlur = 10;
   ctx.shadowOffsetY = 4;
   ctx.fillStyle = medalGrad;
   ctx.beginPath();
@@ -270,28 +359,35 @@ function createMainStoreSignTexture() {
   ctx.fill();
 
   ctx.shadowColor = 'transparent';
-  ctx.lineWidth = 6;
+  ctx.lineWidth = 4;
   ctx.strokeStyle = '#fef3c7';
   ctx.beginPath();
-  ctx.arc(medalX, medalY, medalR - 8, 0, Math.PI * 2);
+  ctx.arc(medalX, medalY, medalR - 6, 0, Math.PI * 2);
   ctx.stroke();
 
   ctx.fillStyle = '#451a03';
   ctx.beginPath();
-  ctx.arc(medalX, medalY, medalR - 18, 0, Math.PI * 2);
+  ctx.arc(medalX, medalY, medalR - 13, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.fillStyle = '#fde047';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = '900 56px "Segoe UI", system-ui, sans-serif';
-  ctx.fillText('VIP', medalX, medalY - 12);
+  ctx.font = '900 38px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText('VIP', medalX, medalY - 9);
 
   ctx.fillStyle = '#fbbf24';
-  ctx.font = '900 24px "Segoe UI", system-ui, sans-serif';
-  ctx.fillText('★★★★★', medalX, medalY + 42);
+  ctx.font = '900 17px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText('★★★★★', medalX, medalY + 28);
   ctx.restore();
+}
 
+function createMainStoreSignTexture(storeName = 'MAKEUP STORE', ownerName = 'josh', marqueeStyle = 'classic_yellow') {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 256;
+  drawMainStoreSignCanvas(canvas, storeName, ownerName, marqueeStyle);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
@@ -379,13 +475,10 @@ function drawLikePlaqueCanvas(canvas, likesCount = 12) {
   ctx.fillText(`♥ ${Math.max(0, Math.floor(Number(likesCount) || 0))}`, 304, h * 0.54 + 39);
 }
 
-function createSidewalkEaselTexture() {
-  if (typeof document === 'undefined') return null;
-  const w = 512;
-  const h = 640;
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+function drawSidewalkEaselCanvas(canvas, storeName = 'MAKEUP STORE', promoText = '¡Cosméticos originales y precios justos!') {
+  if (!canvas) return;
+  const w = canvas.width;
+  const h = canvas.height;
   const ctx = canvas.getContext('2d');
 
   const grad = ctx.createLinearGradient(0, 0, 0, h);
@@ -398,41 +491,125 @@ function createSidewalkEaselTexture() {
   ctx.lineWidth = 16;
   ctx.strokeRect(14, 14, w - 28, h - 28);
 
+  const safeStore = (String(storeName || 'MAKEUP STORE').trim().slice(0, 22) || 'MAKEUP STORE').toUpperCase();
   ctx.fillStyle = '#be185d';
   ctx.beginPath();
-  ctx.roundRect(54, 48, w - 108, 66, 20);
+  ctx.roundRect(40, 44, w - 80, 68, 18);
   ctx.fill();
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
+  let headerSize = 30;
+  while (headerSize > 16) {
+    ctx.font = `900 ${headerSize}px "Segoe UI", system-ui, sans-serif`;
+    if (ctx.measureText(safeStore).width <= w - 110) break;
+    headerSize -= 2;
+  }
   ctx.fillStyle = '#ffffff';
-  ctx.font = '900 32px "Segoe UI", system-ui, sans-serif';
-  ctx.fillText('OFERTA DE HOY', w / 2, 82);
+  ctx.fillText(safeStore, w / 2, 79);
 
   const bx = w / 2;
-  const by = 248;
+  const by = 228;
   ctx.fillStyle = '#e5c17d';
   ctx.beginPath();
-  ctx.arc(bx, by, 98, 0, Math.PI * 2);
+  ctx.arc(bx, by, 84, 0, Math.PI * 2);
   ctx.fill();
 
-  const panGrad = ctx.createRadialGradient(bx - 16, by - 16, 12, bx, by, 76);
+  const panGrad = ctx.createRadialGradient(bx - 14, by - 14, 10, bx, by, 66);
   panGrad.addColorStop(0, '#f9a8d4');
   panGrad.addColorStop(0.55, '#ec4899');
   panGrad.addColorStop(1, '#be185d');
   ctx.fillStyle = panGrad;
   ctx.beginPath();
-  ctx.arc(bx, by, 76, 0, Math.PI * 2);
+  ctx.arc(bx, by, 66, 0, Math.PI * 2);
   ctx.fill();
 
+  // Texto promocional personalizado (envuelto en 1-2 líneas)
+  const safePromo = String(promoText || '¡Cosméticos originales y precios justos!').trim().slice(0, 60);
+  const words = safePromo.split(/\s+/);
+  const lines = [];
+  let currentLine = '';
+  ctx.font = '900 34px "Segoe UI", system-ui, sans-serif';
+  words.forEach((word) => {
+    const test = currentLine ? `${currentLine} ${word}` : word;
+    if (ctx.measureText(test).width > w - 84 && currentLine) {
+      lines.push(currentLine);
+      currentLine = word;
+    } else {
+      currentLine = test;
+    }
+  });
+  if (currentLine) lines.push(currentLine);
+
   ctx.fillStyle = '#831843';
-  ctx.font = '900 40px "Segoe UI", system-ui, sans-serif';
-  ctx.fillText('¡Rubor Terra Soul', w / 2, 412);
-  ctx.fillText('disponible!', w / 2, 464);
+  const startY = lines.length <= 1 ? 418 : lines.length === 2 ? 392 : 374;
+  lines.slice(0, 3).forEach((ln, idx) => {
+    let fz = 34;
+    while (fz > 20) {
+      ctx.font = `900 ${fz}px "Segoe UI", system-ui, sans-serif`;
+      if (ctx.measureText(ln).width <= w - 76) break;
+      fz -= 2;
+    }
+    ctx.fillText(ln, w / 2, startY + idx * 44);
+  });
 
   ctx.fillStyle = '#db2777';
-  ctx.font = '800 30px "Segoe UI", system-ui, sans-serif';
-  ctx.fillText('Pasa y descúbrelo ★', w / 2, 548);
+  ctx.font = '800 24px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText('✎ Toca para personalizar ★', w / 2, 566);
+}
+
+function drawWelcomeMatCanvas(canvas, storeName = 'MAKEUP STORE', carpetStyle = 'pink_gold') {
+  if (!canvas) return;
+  const w = canvas.width;
+  const h = canvas.height;
+  const ctx = canvas.getContext('2d');
+  const pal = CARPET_PALETTES[carpetStyle] || CARPET_PALETTES.pink_gold;
+
+  ctx.fillStyle = pal.bg;
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.strokeStyle = pal.outer;
+  ctx.lineWidth = 18;
+  ctx.strokeRect(14, 14, w - 28, h - 28);
+
+  ctx.strokeStyle = pal.inner;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(32, 32, w - 64, h - 64);
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = pal.text;
+  ctx.font = '900 44px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText('BIENVENIDOS', w / 2, h * 0.42);
+
+  const safeStore = (String(storeName || 'MAKEUP STORE').trim().slice(0, 22) || 'MAKEUP STORE').toUpperCase();
+  const label = `★ ${safeStore} ★`;
+  let subSize = 26;
+  while (subSize > 14) {
+    ctx.font = `800 ${subSize}px "Segoe UI", system-ui, sans-serif`;
+    if (ctx.measureText(label).width <= w - 84) break;
+    subSize -= 2;
+  }
+  ctx.fillStyle = pal.sub;
+  ctx.fillText(label, w / 2, h * 0.72);
+}
+
+function createAwningTexture(styleKey) {
+  if (typeof document === 'undefined') return null;
+  const pal = AWNING_PALETTES[styleKey] || AWNING_PALETTES.pink_white;
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+
+  const stripeCount = 12;
+  const sw = canvas.width / stripeCount;
+  for (let i = 0; i < stripeCount; i++) {
+    ctx.fillStyle = i % 2 === 0 ? pal.stripeA : pal.stripeB;
+    ctx.fillRect(i * sw, 0, sw + 1, canvas.height);
+  }
+  ctx.fillStyle = pal.trim;
+  ctx.fillRect(0, canvas.height - 20, canvas.width, 20);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -440,39 +617,56 @@ function createSidewalkEaselTexture() {
   return tex;
 }
 
-function createWelcomeMatTexture() {
-  if (typeof document === 'undefined') return null;
-  const w = 512;
-  const h = 256;
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
+function createAwningAssembly(styleKey) {
+  const group = new THREE.Group();
+  if (!styleKey || styleKey === 'none' || !AWNING_PALETTES[styleKey]) return group;
 
-  ctx.fillStyle = '#f472b6';
-  ctx.fillRect(0, 0, w, h);
+  const pal = AWNING_PALETTES[styleKey];
+  const tex = createAwningTexture(styleKey);
+  const fabricMat = new THREE.MeshStandardMaterial({
+    ...(tex ? { map: tex } : { color: pal.stripeA }),
+    roughness: 0.72,
+    metalness: 0.04,
+    side: THREE.DoubleSide,
+  });
+  const trimMat = new THREE.MeshStandardMaterial({
+    color: pal.trim,
+    roughness: 0.55,
+    metalness: 0.1,
+  });
 
-  ctx.strokeStyle = '#fbbf24';
-  ctx.lineWidth = 18;
-  ctx.strokeRect(14, 14, w - 28, h - 28);
+  const sections = [
+    { z: -4.8, width: 6.2 },
+    { z: 0, width: 3.3 },
+    { z: 4.8, width: 6.2 },
+  ];
 
-  ctx.strokeStyle = '#fdf2f8';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(32, 32, w - 64, h - 64);
+  sections.forEach((sec) => {
+    const canopy = new THREE.Group();
+    canopy.position.set(10.65, 3.24, sec.z);
 
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '900 44px "Segoe UI", system-ui, sans-serif';
-  ctx.fillText('BIENVENIDOS', w / 2, h * 0.44);
-  ctx.fillStyle = '#fef08a';
-  ctx.font = '800 28px "Segoe UI", system-ui, sans-serif';
-  ctx.fillText('★ MAKEUP STORE ★', w / 2, h * 0.7);
+    // Plano inclinado del toldo
+    const slope = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.045, sec.width), fabricMat);
+    slope.rotation.z = 0.42;
+    slope.position.set(-0.08, 0.04, 0);
+    slope.castShadow = true;
+    slope.receiveShadow = true;
+    canopy.add(slope);
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
+    // Festón frontal con ondas
+    const valance = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.18, sec.width), fabricMat);
+    valance.position.set(-0.5, -0.22, 0);
+    valance.castShadow = true;
+    canopy.add(valance);
+
+    const trimBar = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.035, sec.width + 0.04), trimMat);
+    trimBar.position.set(-0.5, -0.32, 0);
+    canopy.add(trimBar);
+
+    group.add(canopy);
+  });
+
+  return group;
 }
 
 function createSecurityCamera(darkMetalMat) {
@@ -604,17 +798,21 @@ function createWallLantern(goldAccentMat, copperMat) {
   return { group, glow, bulbMat };
 }
 
-function createEntrancePlanter(goldAccentMat, moldingMat) {
+function createEntrancePlanter(goldAccentMat, moldingMat, style = 'classic_shrub') {
   const group = new THREE.Group();
 
   const shadow = createContactShadow(0.95, 0.95, 0.28);
   group.add(shadow);
 
-  const potMat = moldingMat;
+  const isGoldPot = style === 'gold_topiary';
+  const potMat = isGoldPot ? goldAccentMat : moldingMat;
+  const rimMat = isGoldPot ? moldingMat : goldAccentMat;
   const soilMat = new THREE.MeshStandardMaterial({ color: 0x3f2e21, roughness: 0.92 });
   const leafMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.65 });
   const leafDarkMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.72 });
   const blossomMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.45 });
+  const roseDeepMat = new THREE.MeshStandardMaterial({ color: 0xdb2777, roughness: 0.4 });
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 });
 
   const pot = new THREE.Mesh(
     new THREE.CylinderGeometry(0.32, 0.24, 0.52, 16),
@@ -627,7 +825,7 @@ function createEntrancePlanter(goldAccentMat, moldingMat) {
 
   const rim = new THREE.Mesh(
     new THREE.CylinderGeometry(0.34, 0.34, 0.06, 16),
-    goldAccentMat,
+    rimMat,
   );
   rim.position.y = 0.51;
   group.add(rim);
@@ -639,32 +837,87 @@ function createEntrancePlanter(goldAccentMat, moldingMat) {
   soil.position.y = 0.52;
   group.add(soil);
 
-  const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 0), leafMat);
-  bush.position.set(0, 0.82, 0);
-  bush.castShadow = true;
-  group.add(bush);
+  if (style === 'mini_palms') {
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.08, 0.56, 8), trunkMat);
+    trunk.position.y = 0.8;
+    trunk.castShadow = true;
+    group.add(trunk);
 
-  [
-    { x: 0.16, y: 0.74, z: 0.12, r: 0.2 },
-    { x: -0.15, y: 0.76, z: -0.14, r: 0.21 },
-    { x: 0, y: 1.06, z: 0, r: 0.19 },
-  ].forEach((b) => {
-    const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(b.r, 0), leafDarkMat);
-    puff.position.set(b.x, b.y, b.z);
-    puff.castShadow = true;
-    group.add(puff);
-  });
+    for (let i = 0; i < 6; i++) {
+      const angle = (i / 6) * Math.PI * 2;
+      const frond = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.025, 0.46), i % 2 === 0 ? leafMat : leafDarkMat);
+      frond.position.set(Math.sin(angle) * 0.22, 1.06, Math.cos(angle) * 0.22);
+      frond.rotation.y = angle;
+      frond.rotation.x = 0.38;
+      frond.castShadow = true;
+      group.add(frond);
+    }
+  } else if (style === 'gold_topiary') {
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.46, 8), trunkMat);
+    stem.position.y = 0.75;
+    stem.castShadow = true;
+    group.add(stem);
 
-  [
-    [0.2, 0.94, 0.16],
-    [-0.18, 0.9, 0.14],
-    [0.1, 1.14, -0.1],
-    [-0.14, 0.85, -0.2],
-  ].forEach(([fx, fy, fz]) => {
-    const flower = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), blossomMat);
-    flower.position.set(fx, fy, fz);
-    group.add(flower);
-  });
+    const sphereA = new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 12), leafMat);
+    sphereA.position.y = 1.06;
+    sphereA.castShadow = true;
+    group.add(sphereA);
+
+    const sphereB = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), leafDarkMat);
+    sphereB.position.y = 1.38;
+    sphereB.castShadow = true;
+    group.add(sphereB);
+  } else if (style === 'pink_roses') {
+    const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 0), leafDarkMat);
+    bush.position.set(0, 0.8, 0);
+    bush.castShadow = true;
+    group.add(bush);
+
+    [
+      [0.18, 0.94, 0.16],
+      [-0.18, 0.92, 0.15],
+      [0.08, 1.12, -0.06],
+      [-0.14, 0.86, -0.19],
+      [0.2, 0.78, -0.12],
+      [0, 0.98, 0.22],
+      [-0.04, 1.08, 0.12],
+    ].forEach(([fx, fy, fz], idx) => {
+      const rose = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(0.075, 0),
+        idx % 2 === 0 ? blossomMat : roseDeepMat,
+      );
+      rose.position.set(fx, fy, fz);
+      rose.castShadow = true;
+      group.add(rose);
+    });
+  } else {
+    const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 0), leafMat);
+    bush.position.set(0, 0.82, 0);
+    bush.castShadow = true;
+    group.add(bush);
+
+    [
+      { x: 0.16, y: 0.74, z: 0.12, r: 0.2 },
+      { x: -0.15, y: 0.76, z: -0.14, r: 0.21 },
+      { x: 0, y: 1.06, z: 0, r: 0.19 },
+    ].forEach((b) => {
+      const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(b.r, 0), leafDarkMat);
+      puff.position.set(b.x, b.y, b.z);
+      puff.castShadow = true;
+      group.add(puff);
+    });
+
+    [
+      [0.2, 0.94, 0.16],
+      [-0.18, 0.9, 0.14],
+      [0.1, 1.14, -0.1],
+      [-0.14, 0.85, -0.2],
+    ].forEach(([fx, fy, fz]) => {
+      const flower = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), blossomMat);
+      flower.position.set(fx, fy, fz);
+      group.add(flower);
+    });
+  }
 
   return group;
 }
@@ -980,6 +1233,216 @@ export function buildStore(scene) {
     roughness: 0.15,
   });
 
+let cachedMarbleGoldPBR = null;
+function getMarbleGoldPBRTextures() {
+  if (cachedMarbleGoldPBR) return cachedMarbleGoldPBR;
+  if (typeof document === 'undefined') return {};
+  const size = 512;
+  const colorCanvas = document.createElement('canvas');
+  const bumpCanvas = document.createElement('canvas');
+  const roughCanvas = document.createElement('canvas');
+  colorCanvas.width = bumpCanvas.width = roughCanvas.width = size;
+  colorCanvas.height = bumpCanvas.height = roughCanvas.height = size;
+
+  const cCtx = colorCanvas.getContext('2d');
+  const bCtx = bumpCanvas.getContext('2d');
+  const rCtx = roughCanvas.getContext('2d');
+
+  // Base mármol blanco pulido
+  cCtx.fillStyle = '#fbfbfc';
+  cCtx.fillRect(0, 0, size, size);
+  bCtx.fillStyle = '#e5e5e5';
+  bCtx.fillRect(0, 0, size, size);
+  rCtx.fillStyle = '#383838'; // baja rugosidad = pulido brillante
+  rCtx.fillRect(0, 0, size, size);
+
+  // Vetas diagonales doradas y gris suave
+  for (let i = 0; i < 18; i++) {
+    const startX = (i * 97) % size;
+    const startY = (i * 53) % size;
+    cCtx.strokeStyle = i % 2 === 0 ? 'rgba(212, 175, 55, 0.42)' : 'rgba(148, 163, 184, 0.24)';
+    cCtx.lineWidth = i % 3 === 0 ? 3.2 : 1.6;
+    cCtx.beginPath();
+    cCtx.moveTo(startX, startY);
+    cCtx.bezierCurveTo(
+      startX + 70,
+      startY + 45,
+      startX + 120,
+      startY + 115,
+      startX + 190,
+      startY + 165,
+    );
+    cCtx.stroke();
+  }
+
+  // Juntas de baldosas grandes 2x2
+  const step = size / 2;
+  cCtx.strokeStyle = 'rgba(212, 175, 55, 0.48)';
+  cCtx.lineWidth = 4;
+  bCtx.strokeStyle = '#606060';
+  bCtx.lineWidth = 5;
+  rCtx.strokeStyle = '#c8c8c8';
+  rCtx.lineWidth = 5;
+
+  for (let p = 0; p <= size; p += step) {
+    [cCtx, bCtx, rCtx].forEach((ctx) => {
+      ctx.beginPath();
+      ctx.moveTo(p, 0);
+      ctx.lineTo(p, size);
+      ctx.moveTo(0, p);
+      ctx.lineTo(size, p);
+      ctx.stroke();
+    });
+  }
+
+  const configureTex = (canvas, isColor = false) => {
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(6, 6);
+    if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  };
+
+  cachedMarbleGoldPBR = {
+    map: configureTex(colorCanvas, true),
+    bumpMap: configureTex(bumpCanvas, false),
+    roughnessMap: configureTex(roughCanvas, false),
+  };
+  return cachedMarbleGoldPBR;
+}
+
+let cachedTerrazzoPastelPBR = null;
+function getTerrazzoPastelPBRTextures() {
+  if (cachedTerrazzoPastelPBR) return cachedTerrazzoPastelPBR;
+  if (typeof document === 'undefined') return {};
+  const size = 512;
+  const colorCanvas = document.createElement('canvas');
+  const bumpCanvas = document.createElement('canvas');
+  const roughCanvas = document.createElement('canvas');
+  colorCanvas.width = bumpCanvas.width = roughCanvas.width = size;
+  colorCanvas.height = bumpCanvas.height = roughCanvas.height = size;
+
+  const cCtx = colorCanvas.getContext('2d');
+  const bCtx = bumpCanvas.getContext('2d');
+  const rCtx = roughCanvas.getContext('2d');
+
+  // Base crema cálida
+  cCtx.fillStyle = '#faf4ea';
+  cCtx.fillRect(0, 0, size, size);
+  bCtx.fillStyle = '#dcdcdc';
+  bCtx.fillRect(0, 0, size, size);
+  rCtx.fillStyle = '#5c5c5c';
+  rCtx.fillRect(0, 0, size, size);
+
+  const chipColors = ['#f472b6', '#fbcfe8', '#d4af37', '#fde047', '#6ee7b7', '#a7f3d0', '#cbd5e1'];
+  let seed = 42;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+
+  for (let i = 0; i < 240; i++) {
+    const cx = rand() * size;
+    const cy = rand() * size;
+    const rad = 4 + rand() * 10;
+    const sides = 4 + Math.floor(rand() * 3);
+    const col = chipColors[i % chipColors.length];
+
+    cCtx.fillStyle = col;
+    bCtx.fillStyle = '#f2f2f2';
+    rCtx.fillStyle = '#3c3c3c';
+
+    [cCtx, bCtx, rCtx].forEach((ctx) => {
+      ctx.beginPath();
+      for (let s = 0; s < sides; s++) {
+        const ang = (s / sides) * Math.PI * 2 + rand() * 0.4;
+        const r = rad * (0.65 + rand() * 0.45);
+        const px = cx + Math.cos(ang) * r;
+        const py = cy + Math.sin(ang) * r;
+        if (s === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+    });
+  }
+
+  const configureTex = (canvas, isColor = false) => {
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(6, 6);
+    if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  };
+
+  cachedTerrazzoPastelPBR = {
+    map: configureTex(colorCanvas, true),
+    bumpMap: configureTex(bumpCanvas, false),
+    roughnessMap: configureTex(roughCanvas, false),
+  };
+  return cachedTerrazzoPastelPBR;
+}
+
+let cachedWoodSlatsLedWallPBR = null;
+function getWoodSlatsLedWallTextures() {
+  if (cachedWoodSlatsLedWallPBR) return cachedWoodSlatsLedWallPBR;
+  if (typeof document === 'undefined') return {};
+  const size = 512;
+  const colorCanvas = document.createElement('canvas');
+  const bumpCanvas = document.createElement('canvas');
+  const emissiveCanvas = document.createElement('canvas');
+  colorCanvas.width = bumpCanvas.width = emissiveCanvas.width = size;
+  colorCanvas.height = bumpCanvas.height = emissiveCanvas.height = size;
+
+  const cCtx = colorCanvas.getContext('2d');
+  const bCtx = bumpCanvas.getContext('2d');
+  const eCtx = emissiveCanvas.getContext('2d');
+
+  // Fondo oscuro entre listones
+  cCtx.fillStyle = '#2d1c12';
+  cCtx.fillRect(0, 0, size, size);
+  bCtx.fillStyle = '#2a2a2a';
+  bCtx.fillRect(0, 0, size, size);
+  eCtx.fillStyle = '#000000';
+  eCtx.fillRect(0, 0, size, size);
+
+  const slatStep = 32;
+  for (let x = 0; x < size; x += slatStep) {
+    const isLedGap = (x / slatStep) % 8 === 4;
+    if (isLedGap) {
+      cCtx.fillStyle = '#fff5d6';
+      cCtx.fillRect(x + 10, 0, 8, size);
+      eCtx.fillStyle = '#ffdf9e';
+      eCtx.fillRect(x + 10, 0, 8, size);
+      bCtx.fillStyle = '#888888';
+      bCtx.fillRect(x + 10, 0, 8, size);
+    } else {
+      cCtx.fillStyle = (x / slatStep) % 2 === 0 ? '#9c6644' : '#855336';
+      cCtx.fillRect(x + 3, 0, slatStep - 6, size);
+      bCtx.fillStyle = '#dcdcdc';
+      bCtx.fillRect(x + 3, 0, slatStep - 6, size);
+    }
+  }
+
+  const configureTex = (canvas, isColor = false) => {
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(4, 1);
+    if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  };
+
+  cachedWoodSlatsLedWallPBR = {
+    map: configureTex(colorCanvas, true),
+    bumpMap: configureTex(bumpCanvas, false),
+    emissiveMap: configureTex(emissiveCanvas, true),
+  };
+  return cachedWoodSlatsLedWallPBR;
+}
+
   const tilePBR = createTilePBRTextures();
   const woodPBR = createWoodPBRTextures();
 
@@ -995,13 +1458,30 @@ export function buildStore(scene) {
   });
 
   function setFloorStyle(style = 'checkered') {
-    const next = style === 'wood' ? 'wood' : 'checkered';
+    const allowed = ['checkered', 'wood', 'marble_gold', 'terrazzo_pastel'];
+    const next = allowed.includes(style) ? style : 'checkered';
     floorStyle = next;
-    const pbr = next === 'wood' ? woodPBR : tilePBR;
+    let pbr = tilePBR;
+    let bumpScale = 0.018;
+    let metalness = 0.08;
+    if (next === 'wood') {
+      pbr = woodPBR;
+      bumpScale = 0.024;
+      metalness = 0.04;
+    } else if (next === 'marble_gold') {
+      pbr = getMarbleGoldPBRTextures();
+      bumpScale = 0.014;
+      metalness = 0.14;
+    } else if (next === 'terrazzo_pastel') {
+      pbr = getTerrazzoPastelPBRTextures();
+      bumpScale = 0.016;
+      metalness = 0.06;
+    }
     floorMat.map = pbr.map || null;
     floorMat.bumpMap = pbr.bumpMap || null;
     floorMat.roughnessMap = pbr.roughnessMap || null;
-    floorMat.bumpScale = next === 'wood' ? 0.024 : 0.018;
+    floorMat.bumpScale = bumpScale;
+    floorMat.metalness = metalness;
     floorMat.needsUpdate = true;
     return floorStyle;
   }
@@ -1697,7 +2177,17 @@ export function buildStore(scene) {
   doorHeaderTrim.position.set(11.08, 3.14, 0);
   storeGroup.add(doorHeaderTrim);
 
-  const matTex = createWelcomeMatTexture();
+  const welcomeMatCanvas = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+  if (welcomeMatCanvas) {
+    welcomeMatCanvas.width = 512;
+    welcomeMatCanvas.height = 256;
+    drawWelcomeMatCanvas(welcomeMatCanvas, GameState.storeName, GameState.exterior?.carpetStyle);
+  }
+  const matTex = welcomeMatCanvas ? new THREE.CanvasTexture(welcomeMatCanvas) : null;
+  if (matTex) {
+    matTex.colorSpace = THREE.SRGBColorSpace;
+    matTex.anisotropy = 4;
+  }
   const welcomeMat = new THREE.Mesh(
     new THREE.BoxGeometry(1.38, 0.014, 2.7),
     new THREE.MeshStandardMaterial({
@@ -1706,7 +2196,7 @@ export function buildStore(scene) {
       metalness: 0.04,
     }),
   );
-  welcomeMat.position.set(11.12, 0.052, 0);
+  welcomeMat.position.set(10.3, 0.052, 0);
   welcomeMat.receiveShadow = true;
   storeGroup.add(welcomeMat);
 
@@ -1787,9 +2277,22 @@ export function buildStore(scene) {
   southDisplay.group.position.set(11.58, 0, 6.55);
   storeGroup.add(southDisplay.group);
 
+  const marqueeTrimMat = new THREE.MeshStandardMaterial({
+    color: 0xf5a623,
+    roughness: 0.24,
+    metalness: 0.84,
+    envMapIntensity: 1.25,
+  });
+  const marqueeLedMat = new THREE.MeshStandardMaterial({
+    color: 0xfffdf8,
+    emissive: 0xfff4e0,
+    emissiveIntensity: 1.45,
+    roughness: 0.22,
+  });
+
   const bannerBacking = new THREE.Mesh(
     new THREE.BoxGeometry(0.36, 1.12, 16.0),
-    goldAccentMat,
+    marqueeTrimMat,
   );
   bannerBacking.position.set(11.04, 4.02, 0);
   bannerBacking.castShadow = true;
@@ -1797,19 +2300,57 @@ export function buildStore(scene) {
 
   const topSignLedStrip = new THREE.Mesh(
     new THREE.BoxGeometry(0.18, 0.06, 15.8),
-    ledMat,
+    marqueeLedMat,
   );
   topSignLedStrip.position.set(10.86, 4.56, 0);
   storeGroup.add(topSignLedStrip);
 
+  const bottomSignLedStrip = new THREE.Mesh(
+    new THREE.BoxGeometry(0.16, 0.045, 15.8),
+    marqueeLedMat,
+  );
+  bottomSignLedStrip.position.set(10.86, 3.49, 0);
+  storeGroup.add(bottomSignLedStrip);
+
+  const leftSignLedStrip = new THREE.Mesh(
+    new THREE.BoxGeometry(0.16, 1.04, 0.06),
+    marqueeLedMat,
+  );
+  leftSignLedStrip.position.set(10.86, 4.02, -7.9);
+  storeGroup.add(leftSignLedStrip);
+
+  const rightSignLedStrip = new THREE.Mesh(
+    new THREE.BoxGeometry(0.16, 1.04, 0.06),
+    marqueeLedMat,
+  );
+  rightSignLedStrip.position.set(10.86, 4.02, 7.9);
+  storeGroup.add(rightSignLedStrip);
+
+  const marqueeLedStrips = [topSignLedStrip, bottomSignLedStrip, leftSignLedStrip, rightSignLedStrip];
+
   const bottomSignTrim = new THREE.Mesh(
     new THREE.BoxGeometry(0.22, 0.07, 16.0),
-    goldAccentMat,
+    marqueeTrimMat,
   );
   bottomSignTrim.position.set(10.94, 3.49, 0);
   storeGroup.add(bottomSignTrim);
 
-  const mainSignTex = createMainStoreSignTexture();
+  const mainSignCanvas = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+  if (mainSignCanvas) {
+    mainSignCanvas.width = 1024;
+    mainSignCanvas.height = 256;
+    drawMainStoreSignCanvas(
+      mainSignCanvas,
+      GameState.storeName,
+      GameState.ownerName,
+      GameState.exterior?.marqueeStyle,
+    );
+  }
+  const mainSignTex = mainSignCanvas ? new THREE.CanvasTexture(mainSignCanvas) : null;
+  if (mainSignTex) {
+    mainSignTex.colorSpace = THREE.SRGBColorSpace;
+    mainSignTex.anisotropy = 8;
+  }
   const mainSignFace = new THREE.Mesh(
     new THREE.PlaneGeometry(15.72, 0.98),
     new THREE.MeshStandardMaterial({
@@ -1830,13 +2371,18 @@ export function buildStore(scene) {
   upperFascia.receiveShadow = true;
   storeGroup.add(upperFascia);
 
+  const lanternMetalMat = copperMat.clone();
   const wallLanterns = [];
   [-7.65, 7.65].forEach((lz) => {
-    const lantern = createWallLantern(goldAccentMat, copperMat);
+    const lantern = createWallLantern(goldAccentMat, lanternMetalMat);
     lantern.group.position.set(10.85, 2.9, lz);
     storeGroup.add(lantern.group);
     wallLanterns.push(lantern);
   });
+
+  const awningAnchor = new THREE.Group();
+  awningAnchor.name = 'ExteriorAwnings';
+  storeGroup.add(awningAnchor);
 
   const neonSignGroup = new THREE.Group();
   neonSignGroup.position.set(11.15, 2.0, 3.2);
@@ -1957,14 +2503,16 @@ export function buildStore(scene) {
     likeTex.needsUpdate = true;
   }
 
-  [-2.35, 2.35].forEach((pz) => {
-    const planter = createEntrancePlanter(goldAccentMat, moldingMat);
-    planter.position.set(10.22, 0, pz);
-    storeGroup.add(planter);
+  const planterAnchors = [-2.35, 2.35].map((pz) => {
+    const anchor = new THREE.Group();
+    anchor.position.set(10.22, 0, pz);
+    anchor.add(createEntrancePlanter(goldAccentMat, moldingMat, GameState.exterior?.planterStyle));
+    storeGroup.add(anchor);
+    return anchor;
   });
 
   const easelGroup = new THREE.Group();
-  easelGroup.position.set(9.7, 0, -3.7);
+  easelGroup.position.set(9.5, 0, -4.2);
   easelGroup.rotation.y = -Math.PI * 0.35;
   easelGroup.add(createContactShadow(0.95, 0.9, 0.25));
 
@@ -1976,7 +2524,21 @@ export function buildStore(scene) {
     panel.castShadow = true;
     easelGroup.add(panel);
   });
-  const easelTex = createSidewalkEaselTexture();
+  const easelCanvas = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+  if (easelCanvas) {
+    easelCanvas.width = 512;
+    easelCanvas.height = 640;
+    drawSidewalkEaselCanvas(
+      easelCanvas,
+      GameState.storeName,
+      GameState.exterior?.promoSignText,
+    );
+  }
+  const easelTex = easelCanvas ? new THREE.CanvasTexture(easelCanvas) : null;
+  if (easelTex) {
+    easelTex.colorSpace = THREE.SRGBColorSpace;
+    easelTex.anisotropy = 4;
+  }
   const posterMat = new THREE.MeshStandardMaterial({
     ...(easelTex ? { map: easelTex } : { color: 0xfce7f3 }),
     roughness: 0.42,
@@ -1991,6 +2553,19 @@ export function buildStore(scene) {
   backPoster.position.set(0, 0.58, 0.265);
   backPoster.rotation.x = -0.22;
   easelGroup.add(backPoster);
+
+  easelGroup.userData = {
+    id: 'exterior_editor',
+    type: 'exterior_editor',
+    label: 'Personalizar exterior y nombre',
+    interactive: true,
+  };
+  easelGroup.traverse((child) => {
+    if (child.isMesh) {
+      child.userData.interactiveRoot = easelGroup;
+    }
+  });
+  interactiveObjects.push(easelGroup);
   storeGroup.add(easelGroup);
 
   const floorChevrons = [9.32, 9.96, 10.6].map((ax, idx) => {
@@ -2124,12 +2699,28 @@ export function buildStore(scene) {
       return false;
     }
     if (x < 12.15 && Math.abs(Math.abs(z) - 6.55) < 0.72) return false;
-    if (Math.abs(x - 16.5) < 1.15 && Math.abs(z + 2.2) < 1.55) return false;
-    if (Math.abs(x - 22.8) < 1.0 && Math.abs(z + 3.2) < 1.55) return false;
-    if (Math.abs(x - 19.6) < 1.1 && Math.abs(z - 3.4) < 1.4) return false;
-    if (Math.abs(x - 12.4) < 1.0 && Math.abs(z + 5.2) < 1.2) return false;
-    if (Math.abs(x - 12.2) < 0.9 && Math.abs(z - 3.2) < 0.9) return false;
-    if (Math.abs(x - 13.0) < 0.95 && Math.abs(z - 5.4) < 0.95) return false;
+    const furnitureZones = [
+      { x: 16.0, z: 5.6, halfX: 1.45, halfZ: 0.85 },
+      { x: 14.5, z: -6.8, halfX: 1.35, halfZ: 0.65 },
+      { x: 18.0, z: -6.8, halfX: 1.35, halfZ: 0.65 },
+      { x: 21.5, z: -6.8, halfX: 1.35, halfZ: 0.65 },
+      { x: 23.6, z: -3.0, halfX: 0.65, halfZ: 1.35 },
+      { x: 23.6, z: 0.8, halfX: 0.65, halfZ: 1.35 },
+      { x: 17.5, z: -4.2, halfX: 0.85, halfZ: 0.85 },
+      { x: 11.7, z: -5.2, halfX: 0.65, halfZ: 0.9 },
+      { x: 11.7, z: 5.0, halfX: 0.65, halfZ: 0.9 },
+      { x: 12.0, z: 2.6, halfX: 0.7, halfZ: 0.8 },
+      { x: 12.8, z: 6.8, halfX: 0.95, halfZ: 0.7 },
+      { x: 19.4, z: 6.9, halfX: 0.6, halfZ: 0.65 },
+      { x: 22.6, z: 6.4, halfX: 1.5, halfZ: 0.6 },
+      { x: 20.65, z: 6.7, halfX: 0.6, halfZ: 1.3 },
+      { x: 13.5, z: -4.4, halfX: 1.0, halfZ: 0.65 },
+    ];
+    if (furnitureZones.some((zone) =>
+      Math.abs(x - zone.x) < zone.halfX && Math.abs(z - zone.z) < zone.halfZ
+    )) {
+      return false;
+    }
     if (
       currentLayout.hasSecondFloor &&
       x > ESCALATOR_SPEC.cutoutMinX - 0.6 &&
@@ -2153,8 +2744,31 @@ export function buildStore(scene) {
       pink: 0xfce7f3,
       lilac: 0xf3e8ff,
     };
+
+    if (style === 'wood_slats_led') {
+      wallStyle = 'wood_slats_led';
+      const slats = getWoodSlatsLedWallTextures();
+      interiorWallMat.map = slats.map || wallpaper.map || null;
+      interiorWallMat.bumpMap = slats.bumpMap || wallpaper.bumpMap || null;
+      interiorWallMat.bumpScale = 0.028;
+      interiorWallMat.emissiveMap = slats.emissiveMap || null;
+      interiorWallMat.emissive.setHex(0xffe4b5);
+      interiorWallMat.emissiveIntensity = 0.55;
+      interiorWallMat.roughness = 0.55;
+      interiorWallMat.color.setHex(0xffffff);
+      interiorWallMat.needsUpdate = true;
+      return wallStyle;
+    }
+
     const next = palette[style] ? style : 'classic';
     wallStyle = next;
+    interiorWallMat.map = wallpaper.map || null;
+    interiorWallMat.bumpMap = wallpaper.bumpMap || null;
+    interiorWallMat.bumpScale = 0.008;
+    interiorWallMat.emissiveMap = null;
+    interiorWallMat.emissive.setHex(0x000000);
+    interiorWallMat.emissiveIntensity = 0;
+    interiorWallMat.roughness = 0.8;
     interiorWallMat.color.setHex(palette[next]);
     interiorWallMat.needsUpdate = true;
     return wallStyle;
@@ -2213,6 +2827,116 @@ export function buildStore(scene) {
     if (settings.windowFinish) setWindowFinish(settings.windowFinish);
     if (typeof settings.doorUpgraded === 'boolean') upgradeDoorFrame(settings.doorUpgraded);
     if (settings.lights) setDecorLightVisual(settings.lights);
+  }
+
+  let currentAwningStyle = null;
+  let currentPlanterStyle = null;
+
+  function updateMarqueeBanner() {
+    const ext = GameState.exterior || {};
+    const marqueeStyle = ext.marqueeStyle || 'classic_yellow';
+    const pal = MARQUEE_PALETTES[marqueeStyle] || MARQUEE_PALETTES.classic_yellow;
+
+    if (mainSignCanvas && mainSignTex) {
+      drawMainStoreSignCanvas(mainSignCanvas, GameState.storeName, GameState.ownerName, marqueeStyle);
+      mainSignTex.needsUpdate = true;
+    }
+
+    marqueeTrimMat.color.setHex(pal.trimHex);
+    marqueeTrimMat.needsUpdate = true;
+
+    const ledEnabled = ext.marqueeBorderLED !== false;
+    marqueeLedMat.emissive.setHex(pal.ledHex);
+    marqueeLedMat.emissiveIntensity = ledEnabled ? 1.55 : 0;
+    marqueeLedMat.needsUpdate = true;
+    marqueeLedStrips.forEach((strip) => {
+      strip.visible = ledEnabled;
+    });
+
+    if (easelCanvas && easelTex) {
+      drawSidewalkEaselCanvas(easelCanvas, GameState.storeName, ext.promoSignText);
+      easelTex.needsUpdate = true;
+    }
+    if (welcomeMatCanvas && matTex) {
+      const carpetStyle = ext.carpetStyle || 'pink_gold';
+      if (carpetStyle !== 'none') {
+        drawWelcomeMatCanvas(welcomeMatCanvas, GameState.storeName, carpetStyle);
+        matTex.needsUpdate = true;
+      }
+    }
+  }
+
+  function applyExteriorConfig() {
+    const ext = GameState.exterior || {};
+
+    // 1. Color de fachada exterior
+    if (ext.facadeColor) {
+      pastelPinkMat.color.set(ext.facadeColor);
+      pastelPinkMat.needsUpdate = true;
+    }
+
+    // 2. Color de marcos y puertas
+    if (ext.frameColor) {
+      darkMetalMat.color.set(ext.frameColor);
+      darkMetalMat.needsUpdate = true;
+    }
+
+    // 3. Toldos 3D
+    const nextAwning = ext.awningStyle || 'none';
+    if (nextAwning !== currentAwningStyle) {
+      currentAwningStyle = nextAwning;
+      while (awningAnchor.children.length > 0) {
+        const ch = awningAnchor.children[0];
+        awningAnchor.remove(ch);
+        disposeGroupGeometries(ch);
+      }
+      if (nextAwning !== 'none') {
+        awningAnchor.add(createAwningAssembly(nextAwning));
+      }
+    }
+
+    // 4. Faroles exteriores
+    const lStyle = LANTERN_PALETTES[ext.lanternStyle] || LANTERN_PALETTES.copper;
+    lanternMetalMat.color.setHex(lStyle.bodyHex);
+    lanternMetalMat.metalness = lStyle.metalness;
+    lanternMetalMat.roughness = lStyle.roughness;
+    lanternMetalMat.needsUpdate = true;
+    wallLanterns.forEach((lantern) => {
+      if (lantern.bulbMat) {
+        lantern.bulbMat.emissive.setHex(lStyle.bulbHex);
+        lantern.bulbMat.needsUpdate = true;
+      }
+      if (lantern.glow) {
+        lantern.group.remove(lantern.glow);
+        lantern.glow.material?.map?.dispose();
+        lantern.glow.material?.dispose();
+        const nextGlow = createLightGlowSprite(lStyle.glowHex, 2.2, 0.54);
+        nextGlow.position.set(-0.28, -0.04, 0);
+        lantern.group.add(nextGlow);
+        lantern.glow = nextGlow;
+      }
+    });
+
+    // 5. Macetas de entrada
+    const nextPlanter = ext.planterStyle || 'classic_shrub';
+    if (nextPlanter !== currentPlanterStyle) {
+      currentPlanterStyle = nextPlanter;
+      planterAnchors.forEach((anchor) => {
+        while (anchor.children.length > 0) {
+          const ch = anchor.children[0];
+          anchor.remove(ch);
+          disposeGroupGeometries(ch);
+        }
+        anchor.add(createEntrancePlanter(goldAccentMat, moldingMat, nextPlanter));
+      });
+    }
+
+    // 6. Alfombra de bienvenida
+    const carpetStyle = ext.carpetStyle || 'pink_gold';
+    welcomeMat.visible = carpetStyle !== 'none';
+
+    // 7. Marquesina, cartel exterior y tapete
+    updateMarqueeBanner();
   }
 
   function createDirtSpotTexture(seed = 0) {
@@ -2360,6 +3084,8 @@ export function buildStore(scene) {
     isDoorUpgraded: () => doorUpgraded,
     setDecorLightVisual,
     applyDecorSettings,
+    updateMarqueeBanner,
+    applyExteriorConfig,
     update,
     updateStoreAnimations,
     updateLikesDisplay,

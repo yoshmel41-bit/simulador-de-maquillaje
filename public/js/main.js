@@ -120,6 +120,8 @@ furniture.setStoreBounds(store.getStoreBounds());
 store.setStoreOpen(GameState.isOpen, true);
 store.updateLikesDisplay(GameState.likes ?? 12);
 store.applyDecorSettings(GameState.decorSettings);
+store.updateMarqueeBanner();
+store.applyExteriorConfig();
 setLightingPreset(GameState.decorSettings?.lights || 'warm');
 
 furniture.spawnSavedPlacedItems(GameState.placedItems);
@@ -402,6 +404,12 @@ initTablet({
 });
 
 initDecorationUI({
+  onUpdateBranding: () => {
+    store.updateMarqueeBanner();
+  },
+  onApplyExterior: () => {
+    store.applyExteriorConfig();
+  },
   onApplyDecorStyle: (action, value) => {
     if (action === 'floor') store.setFloorStyle(String(value));
     else if (action === 'wall') store.setWallStyle(String(value));
@@ -438,8 +446,11 @@ initCheckout({
   onExitCheckout: () => {
     player.setExternalCameraActive(false);
   },
-  onCompleteCustomer: (customer) => {
-    customerManager.completeCheckoutForCurrentCustomer(customer);
+  onCompleteCustomer: (customer, _saleRes, farewellInfo) => {
+    customerManager.completeCheckoutForCurrentCustomer(customer, farewellInfo);
+  },
+  onStoreLikeChanged: (nextLikes) => {
+    store.updateLikesDisplay(nextLikes);
   },
   onRequestNextCustomer: () => {
     return customerManager.getNextCustomerInLine();
@@ -557,6 +568,11 @@ window.addEventListener('game:interact', (event) => {
 
   if (type === 'decoration') {
     openDecorationKiosk();
+    return;
+  }
+
+  if (type === 'exterior_editor') {
+    openDecorationKiosk(null, 'exterior');
     return;
   }
 
@@ -728,6 +744,18 @@ function afterDraw(cb) {
   window.setTimeout(poll, 5);
 }
 
+function isAnyModalBlockingBubbles() {
+  if (document.body.dataset.modalOpen === 'true' || isDailySummaryOpen()) {
+    return true;
+  }
+  const tabletOpen = document.getElementById('tablet-modal')?.classList.contains('is-open');
+  const decorOpen = document.getElementById('decoration-modal')?.classList.contains('is-open');
+  const summaryOpen = document.getElementById('day-summary-modal')?.classList.contains('is-open');
+  const checkoutOpen = document.getElementById('checkout-modal')?.classList.contains('is-open');
+  const systemOpen = document.getElementById('system-modal')?.classList.contains('is-open');
+  return Boolean(tabletOpen || decorOpen || summaryOpen || checkoutOpen || systemOpen);
+}
+
 function animate() {
   const delta = clock.getDelta();
   if (!isDailySummaryOpen()) {
@@ -738,6 +766,7 @@ function animate() {
   store.update(delta, player.position);
   store.updateStoreAnimations(clock.elapsedTime);
   mall.updateMallWalkers(delta);
+  customerManager.setBubblesHidden(isAnyModalBlockingBubbles());
   customerManager.update(delta);
   staffManager.update(delta);
   player.update(delta);

@@ -26,6 +26,11 @@ import {
 } from '../core/state.js';
 import { showToast } from './hud.js';
 import { getTerraSoulBlushThumbnailDataURL } from '../world/terraSoulBlush.js';
+import {
+  COLOMBIAN_PRODUCT_DEFS,
+  getColombianProductThumbnail,
+  isColombianProduct,
+} from '../world/colombianBrands.js';
 
 export const PRODUCT_META = {
   blush: { category: 'face', categoryLabel: 'Rostro', color: '#9e4756', accent: '#8c2432' },
@@ -50,6 +55,11 @@ export const PRODUCT_META = {
   liquid_highlighter: { category: 'face', categoryLabel: 'Rostro', color: '#fcd34d', accent: '#b45309' },
   led_mirror: { category: 'accessories', categoryLabel: 'Accesorios', color: '#38bdf8', accent: '#0284c7' },
   vip_perfume: { category: 'fragrance', categoryLabel: 'Perfumes', color: '#a855f7', accent: '#581c87' },
+  nailen_powder: { category: 'face', categoryLabel: 'Rostro', color: '#d4af37', accent: '#7a5c14' },
+  vogue_resist: { category: 'face', categoryLabel: 'Rostro', color: '#d8b08c', accent: '#7a4f2c' },
+  vogue_colorissimo: { category: 'eyes_lips', categoryLabel: 'Ojos y Labios', color: '#b81d43', accent: '#6b0f27' },
+  bardot_legend: { category: 'eyes_lips', categoryLabel: 'Ojos y Labios', color: '#d81b7a', accent: '#18181a' },
+  atenea_palette: { category: 'eyes_lips', categoryLabel: 'Ojos y Labios', color: '#5c1d2e', accent: '#3a1220' },
 };
 
 export const SHELF_CATALOG = [
@@ -357,6 +367,13 @@ function buildProductThumbVisual(product) {
     const dataUrl = getTerraSoulBlushThumbnailDataURL();
     if (dataUrl) {
       return `<img class="product-thumb-img" src="${dataUrl}" alt="${product.name}" width="58" height="58" />`;
+    }
+  }
+  if (isColombianProduct(product.id)) {
+    const dataUrl = getColombianProductThumbnail(product.id);
+    if (dataUrl) {
+      const label = COLOMBIAN_PRODUCT_DEFS[product.id]?.name || product.name;
+      return `<img class="product-thumb-img" src="${dataUrl}" alt="${label}" width="58" height="58" />`;
     }
   }
   return buildProductThumbSvg(product.id);

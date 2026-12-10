@@ -284,6 +284,62 @@ function createDefaultProducts() {
       unlocked: true,
       shelfStock: 0,
     },
+    // Marcas colombianas icónicas (desbloqueadas desde el inicio)
+    nailen_powder: {
+      id: 'nailen_powder',
+      name: 'Polvo Compacto Nailen',
+      boxSize: 8,
+      unitCost: 2.1,
+      boxCost: 16.8,
+      marketPrice: 5.0,
+      sellPrice: 5.0,
+      unlocked: true,
+      shelfStock: 0,
+    },
+    vogue_resist: {
+      id: 'vogue_resist',
+      name: 'Base Líquida Vogue Resist',
+      boxSize: 8,
+      unitCost: 3.4,
+      boxCost: 27.2,
+      marketPrice: 8.5,
+      sellPrice: 8.5,
+      unlocked: true,
+      shelfStock: 0,
+    },
+    vogue_colorissimo: {
+      id: 'vogue_colorissimo',
+      name: 'Labial Vogue Coloríssimo',
+      boxSize: 8,
+      unitCost: 2.2,
+      boxCost: 17.6,
+      marketPrice: 5.5,
+      sellPrice: 5.5,
+      unlocked: true,
+      shelfStock: 0,
+    },
+    bardot_legend: {
+      id: 'bardot_legend',
+      name: 'Pestañina Bardot Legend',
+      boxSize: 8,
+      unitCost: 2.4,
+      boxCost: 19.2,
+      marketPrice: 6.0,
+      sellPrice: 6.0,
+      unlocked: true,
+      shelfStock: 0,
+    },
+    atenea_palette: {
+      id: 'atenea_palette',
+      name: 'Paleta Atenea Atemporal',
+      boxSize: 8,
+      unitCost: 5.2,
+      boxCost: 41.6,
+      marketPrice: 13.0,
+      sellPrice: 13.0,
+      unlocked: true,
+      shelfStock: 0,
+    },
     // Licencia adicional_1 (Skincare Roja/Blanca)
     sk_essence: {
       id: 'sk_essence',
@@ -557,6 +613,20 @@ function createDefaultDecorSettings() {
   };
 }
 
+function createDefaultExteriorConfig() {
+  return {
+    marqueeStyle: 'classic_yellow',
+    marqueeBorderLED: true,
+    facadeColor: '#d8a7d8',
+    frameColor: '#2f3640',
+    awningStyle: 'none',
+    lanternStyle: 'copper',
+    planterStyle: 'classic_shrub',
+    carpetStyle: 'pink_gold',
+    promoSignText: '¡Cosméticos originales y precios justos!',
+  };
+}
+
 function createInitialStateData() {
   return {
     day: 1,
@@ -571,6 +641,9 @@ function createInitialStateData() {
     likes: 12,
     cleanliness: 100,
     decorScore: 0,
+    storeName: 'MAKEUP STORE',
+    ownerName: 'josh',
+    exterior: createDefaultExteriorConfig(),
     decorSettings: createDefaultDecorSettings(),
     placedItems: [],
     worldData: {
@@ -634,13 +707,19 @@ function sanitizePlacedItems(rawList) {
         if (count > 0) stockByProduct[pid] = count;
       });
     }
+    const rawRotY = Number.isFinite(item.rotY)
+      ? Number(item.rotY)
+      : Number.isFinite(item.rotationY)
+        ? Number(item.rotationY)
+        : 0;
     valid.push({
       id: item.id,
       type: item.type,
       x: roundCurrency(item.x),
       y: Number.isFinite(item.y) ? roundCurrency(item.y) : 0,
       z: roundCurrency(item.z),
-      rotY: Number.isFinite(item.rotY) ? Number(item.rotY) : 0,
+      rotY: rawRotY,
+      rotationY: rawRotY,
       priceMultiplier:
         Number.isFinite(item.priceMultiplier) && item.priceMultiplier > 0
           ? Number(item.priceMultiplier)
@@ -721,14 +800,44 @@ function applySavedData(raw) {
 
   const defaultDecor = createDefaultDecorSettings();
   const rawWorld = raw.worldData && typeof raw.worldData === 'object' ? raw.worldData : {};
+  const defaultExt = createDefaultExteriorConfig();
+  const rawExt = raw.exterior && typeof raw.exterior === 'object' ? raw.exterior : {};
+  GameState.storeName =
+    typeof raw.storeName === 'string' && raw.storeName.trim()
+      ? raw.storeName.trim().slice(0, 22)
+      : defaults.storeName;
+  GameState.ownerName =
+    typeof raw.ownerName === 'string' && raw.ownerName.trim()
+      ? raw.ownerName.trim().slice(0, 16)
+      : defaults.ownerName;
+  GameState.exterior = {
+    marqueeStyle: typeof rawExt.marqueeStyle === 'string' ? rawExt.marqueeStyle : defaultExt.marqueeStyle,
+    marqueeBorderLED:
+      typeof rawExt.marqueeBorderLED === 'boolean' ? rawExt.marqueeBorderLED : defaultExt.marqueeBorderLED,
+    facadeColor: typeof rawExt.facadeColor === 'string' ? rawExt.facadeColor : defaultExt.facadeColor,
+    frameColor: typeof rawExt.frameColor === 'string' ? rawExt.frameColor : defaultExt.frameColor,
+    awningStyle: typeof rawExt.awningStyle === 'string' ? rawExt.awningStyle : defaultExt.awningStyle,
+    lanternStyle: typeof rawExt.lanternStyle === 'string' ? rawExt.lanternStyle : defaultExt.lanternStyle,
+    planterStyle: typeof rawExt.planterStyle === 'string' ? rawExt.planterStyle : defaultExt.planterStyle,
+    carpetStyle: typeof rawExt.carpetStyle === 'string' ? rawExt.carpetStyle : defaultExt.carpetStyle,
+    promoSignText:
+      typeof rawExt.promoSignText === 'string' && rawExt.promoSignText.trim()
+        ? rawExt.promoSignText.trim().slice(0, 60)
+        : defaultExt.promoSignText,
+  };
+
   const savedLights = raw.decorSettings?.lights ?? rawWorld.lightPreset;
   const savedWall = raw.decorSettings?.wall ?? rawWorld.wallColor;
   const savedFloor = raw.decorSettings?.floor ?? rawWorld.floorStyle;
 
   GameState.decorSettings = {
     lights: ['warm', 'glamour', 'bright'].includes(savedLights) ? savedLights : defaultDecor.lights,
-    wall: ['classic', 'cream', 'pink', 'lilac'].includes(savedWall) ? savedWall : defaultDecor.wall,
-    floor: savedFloor === 'wood' ? 'wood' : defaultDecor.floor,
+    wall: ['classic', 'cream', 'pink', 'lilac', 'wood_slats_led'].includes(savedWall)
+      ? savedWall
+      : defaultDecor.wall,
+    floor: ['checkered', 'wood', 'marble_gold', 'terrazzo_pastel'].includes(savedFloor)
+      ? savedFloor
+      : defaultDecor.floor,
     windowFinish: ['dark', 'gold', 'white'].includes(raw.decorSettings?.windowFinish)
       ? raw.decorSettings.windowFinish
       : defaultDecor.windowFinish,
@@ -1368,13 +1477,19 @@ export function consumeProductStock(productId, qty = 1, shelfId = 'shelf_1') {
 
 export function addPlacedItem(item) {
   if (!item || typeof item.id !== 'string' || typeof item.type !== 'string') return null;
+  const resolvedRotY = Number.isFinite(item.rotY)
+    ? Number(item.rotY)
+    : Number.isFinite(item.rotationY)
+      ? Number(item.rotationY)
+      : 0;
   const entry = {
     id: item.id,
     type: item.type,
     x: roundCurrency(Number(item.x) || 0),
     y: roundCurrency(Number(item.y) || 0),
     z: roundCurrency(Number(item.z) || 0),
-    rotY: Number.isFinite(item.rotY) ? Number(item.rotY) : 0,
+    rotY: resolvedRotY,
+    rotationY: resolvedRotY,
     priceMultiplier:
       Number.isFinite(item.priceMultiplier) && item.priceMultiplier > 0
         ? Number(item.priceMultiplier)
@@ -1398,7 +1513,13 @@ export function updatePlacedItem(id, patch = {}) {
   if (Number.isFinite(patch.x)) target.x = roundCurrency(patch.x);
   if (Number.isFinite(patch.y)) target.y = roundCurrency(patch.y);
   if (Number.isFinite(patch.z)) target.z = roundCurrency(patch.z);
-  if (Number.isFinite(patch.rotY)) target.rotY = Number(patch.rotY);
+  if (Number.isFinite(patch.rotY)) {
+    target.rotY = Number(patch.rotY);
+    target.rotationY = Number(patch.rotY);
+  } else if (Number.isFinite(patch.rotationY)) {
+    target.rotY = Number(patch.rotationY);
+    target.rotationY = Number(patch.rotationY);
+  }
   if (Number.isFinite(patch.priceMultiplier) && patch.priceMultiplier > 0) {
     target.priceMultiplier = Number(patch.priceMultiplier);
   }
@@ -1428,9 +1549,9 @@ export function removePlacedItem(id) {
 }
 
 export function addDecorScore(points) {
-  const gain = Math.max(0, Math.round(Number(points) || 0));
-  if (gain <= 0) return GameState.decorScore;
-  GameState.decorScore += gain;
+  const gain = Math.round(Number(points) || 0);
+  if (gain === 0) return GameState.decorScore;
+  GameState.decorScore = Math.max(0, GameState.decorScore + gain);
   saveGame();
   notifyListeners();
   return GameState.decorScore;
@@ -1441,10 +1562,10 @@ export function updateDecorSettings(patch = {}, decorPoints = 0) {
     if (['warm', 'glamour', 'bright'].includes(patch.lights)) {
       GameState.decorSettings.lights = patch.lights;
     }
-    if (['classic', 'cream', 'pink', 'lilac'].includes(patch.wall)) {
+    if (['classic', 'cream', 'pink', 'lilac', 'wood_slats_led'].includes(patch.wall)) {
       GameState.decorSettings.wall = patch.wall;
     }
-    if (patch.floor === 'checkered' || patch.floor === 'wood') {
+    if (['checkered', 'wood', 'marble_gold', 'terrazzo_pastel'].includes(patch.floor)) {
       GameState.decorSettings.floor = patch.floor;
     }
     if (['dark', 'gold', 'white'].includes(patch.windowFinish)) {
@@ -1602,4 +1723,50 @@ export function formatGameTime(minutes = GameState.timeMinutes) {
 
 export function formatMoney(amount = GameState.money) {
   return `$${roundCurrency(Number(amount) || 0).toFixed(2)}`;
+}
+
+export function updateStoreBranding({ storeName, ownerName } = {}) {
+  if (typeof storeName === 'string') {
+    const clean = storeName.trim().slice(0, 22);
+    GameState.storeName = clean || 'MAKEUP STORE';
+  }
+  if (typeof ownerName === 'string') {
+    const cleanOwner = ownerName.trim().slice(0, 16);
+    GameState.ownerName = cleanOwner || 'josh';
+  }
+  saveGame();
+  notifyListeners();
+  return { storeName: GameState.storeName, ownerName: GameState.ownerName };
+}
+
+export function updateExteriorConfig(partialConfig = {}) {
+  if (!partialConfig || typeof partialConfig !== 'object') return GameState.exterior;
+  const current = GameState.exterior || createDefaultExteriorConfig();
+  const next = { ...current };
+
+  const stringKeys = [
+    'marqueeStyle',
+    'facadeColor',
+    'frameColor',
+    'awningStyle',
+    'lanternStyle',
+    'planterStyle',
+    'carpetStyle',
+  ];
+  stringKeys.forEach((k) => {
+    if (typeof partialConfig[k] === 'string' && partialConfig[k].trim()) {
+      next[k] = partialConfig[k].trim();
+    }
+  });
+  if (typeof partialConfig.marqueeBorderLED === 'boolean') {
+    next.marqueeBorderLED = partialConfig.marqueeBorderLED;
+  }
+  if (typeof partialConfig.promoSignText === 'string') {
+    next.promoSignText = partialConfig.promoSignText.trim().slice(0, 60) || createDefaultExteriorConfig().promoSignText;
+  }
+
+  GameState.exterior = next;
+  saveGame();
+  notifyListeners();
+  return GameState.exterior;
 }

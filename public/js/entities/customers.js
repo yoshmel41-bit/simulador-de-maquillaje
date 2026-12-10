@@ -44,6 +44,8 @@ const FIRST_NAMES = [
 ];
 
 const _projVec = new THREE.Vector3();
+const _headWorldPos = new THREE.Vector3();
+const MAX_VISIBLE_BUBBLES = 4;
 
 let scannerAudioCtx = null;
 
@@ -87,19 +89,37 @@ export function selectCustomerFeedback({
   hasExpensive = false,
   hasAbusivePrice = false,
   hasCheap = false,
+  hasFairPrice = false,
+  expensiveProductName = '',
+  cheapProductName = '',
+  waitTime = 0,
   decorScore = 0,
   usingSuperShelf = false,
   rng = Math.random,
 } = {}) {
   const pick = (arr) => arr[Math.floor(rng() * arr.length) % arr.length];
 
+  if (waitTime > 12) {
+    return {
+      tone: 'warning',
+      reason: 'wait',
+      mood: 'impatient',
+      text: pick([
+        'Esta fila no avanza nada...',
+        'Llevo mucho rato esperando para pagar',
+      ]),
+    };
+  }
+
   if (nearDirt || cleanliness < 75) {
     return {
       tone: 'warning',
+      reason: 'dirt',
+      mood: 'annoyed',
       text: pick([
-        'El piso está un poco sucio...',
-        'Falta pasar un trapo por aquí',
-        'Qué descuidado el suelo hoy',
+        'El piso está sucio, deberían limpiarlo...',
+        'Uy, casi piso esa mancha en el suelo',
+        'Qué descuidado tienen el piso hoy',
       ]),
     };
   }
@@ -107,31 +127,39 @@ export function selectCustomerFeedback({
   if (shelfTotal <= 0) {
     return {
       tone: 'warning',
+      reason: 'empty',
+      mood: 'annoyed',
       text: pick([
-        'Vine por maquillaje y no hay nada...',
-        '¿Cuándo surten los estantes?',
+        'Vine por maquillaje y los estantes están vacíos',
+        '¿Cuándo van a surtir más productos?',
       ]),
     };
   }
 
   if (hasAbusivePrice || hasExpensive) {
+    const productLabel = expensiveProductName || 'producto';
     return {
       tone: 'warning',
+      reason: 'price',
+      mood: 'annoyed',
       text: pick([
-        'Está por encima del precio de mercado, paso',
-        '¡Uy! Este producto está muy caro',
-        'Se pasaron con el precio respecto al mercado',
+        `¡Uy! El ${productLabel} está muy caro aquí`,
+        'Se pasaron con ese precio, mejor no lo llevo',
+        'Está por encima del precio de mercado...',
       ]),
     };
   }
 
-  if (hasCheap) {
+  if (hasCheap || hasFairPrice) {
+    const productLabel = cheapProductName || 'producto';
     return {
       tone: 'positive',
+      reason: null,
+      mood: 'happy',
       text: pick([
-        '¡Qué ganga! Mejor precio que el mercado',
-        '¡Qué buen precio tiene esto!',
-        'Aquí sí vale la pena comprar',
+        `¡Qué buen precio tiene este ${productLabel}!`,
+        'Aquí sí manejan precios justos de mercado',
+        'Qué ganga, me lo llevo de una',
       ]),
     };
   }
@@ -139,6 +167,8 @@ export function selectCustomerFeedback({
   if (usingSuperShelf) {
     return {
       tone: 'positive',
+      reason: null,
+      mood: 'happy',
       text: pick([
         '¡Qué exhibidor tan lujoso!',
         'Vale cada centavo este estante VIP',
@@ -146,21 +176,26 @@ export function selectCustomerFeedback({
     };
   }
 
-  if (decorScore >= 20 && rng() < 0.45) {
+  if (cleanliness >= 85 && decorScore > 15) {
     return {
       tone: 'positive',
+      reason: null,
+      mood: 'happy',
       text: pick([
-        '¡Qué decoración tan elegante!',
-        'Me encanta la ambientación del local',
+        '¡Qué bonita y limpia está esta tienda!',
+        'Me encanta cómo se ve el local por dentro',
+        'Qué buena atención y qué orden tienen aquí',
       ]),
     };
   }
 
   return {
     tone: 'positive',
+    reason: null,
+    mood: 'happy',
     text: pick([
-      'Qué bonita está la tienda',
-      'Me encanta cómo huele aquí',
+      '¡Qué bonita y limpia está esta tienda!',
+      'Me encanta cómo se ve el local por dentro',
       'Tienen cosméticos súper lindos',
     ]),
   };
@@ -498,6 +533,7 @@ function buildCustomerMesh(profile) {
   return {
     root,
     bodyRoot,
+    head,
     leftLeg,
     rightLeg,
     leftArm,
@@ -515,6 +551,19 @@ function getApproachPoint(worldPos, rotY = 0, distance = 1.25, localForward = 'n
   return {
     x: THREE.MathUtils.clamp(worldPos.x + dir.x, 12.2, 23.9),
     z: THREE.MathUtils.clamp(worldPos.z + dir.z, -6.9, 6.9),
+  };
+}
+
+const CHECKOUT_QUEUE_SPOTS = [
+  { x: 16.0, z: 4.2 },
+  { x: 16.0, z: 3.0 },
+  { x: 16.0, z: 1.8 },
+];
+
+function getCheckoutQueueSpot(slotIndex) {
+  return CHECKOUT_QUEUE_SPOTS[slotIndex] || {
+    x: 16.0,
+    z: 1.8 - (slotIndex - CHECKOUT_QUEUE_SPOTS.length + 1) * 1.2,
   };
 }
 
@@ -536,6 +585,19 @@ export class CustomerManager {
     this.walkSpeed = 3.1;
 
     this.bubbleLayer = this._ensureBubbleLayer();
+    this.bubblesHidden = false;
+  }
+
+  setBubblesHidden(hidden) {
+    this.bubblesHidden = Boolean(hidden);
+    if (this.bubbleLayer) {
+      this.bubbleLayer.style.display = this.bubblesHidden ? 'none' : 'block';
+    }
+    if (this.bubblesHidden) {
+      this.customers.forEach((c) => {
+        if (c.bubbleEl) c.bubbleEl.style.display = 'none';
+      });
+    }
   }
 
   _ensureBubbleLayer() {
@@ -576,7 +638,7 @@ export class CustomerManager {
       waypoints: [
         { x: 9.2, z: 0.25 },
         { x: 11.75, z: 0.4 },
-        { x: 12.4, z: 2.35 },
+        { x: 12.0, z: 2.6 },
       ],
       selectedShelfId: 'shelf_1',
       shelfPriceMultiplier: 1.0,
@@ -584,6 +646,9 @@ export class CustomerManager {
       targetSelfCheckout: null,
       stateTimer: 0,
       waitTime: 0,
+      mood: 'neutral',
+      commentCooldown: 2.2 + Math.random() * 3.2,
+      complaintReason: null,
       items: [],
       total: 0,
       hasDroppedDirt: false,
@@ -623,8 +688,8 @@ export class CustomerManager {
     if (allShelves.length === 0) {
       return {
         id: 'shelf_1',
-        worldPos: new THREE.Vector3(22.8, 0, -3.2),
-        rotY: 0,
+        worldPos: new THREE.Vector3(14.5, 0, -6.8),
+        rotY: Math.PI / 2,
         priceMultiplier: 1.0,
       };
     }
@@ -674,6 +739,9 @@ export class CustomerManager {
     let hasExpensive = false;
     let hasAbusivePrice = false;
     let hasCheap = false;
+    let hasFairPrice = false;
+    let expensiveProductName = '';
+    let cheapProductName = '';
 
     const usingSuperShelf = (inv.priceMultiplier || 1) > 1.05;
     Object.entries(inv.counts).forEach(([pid, qty]) => {
@@ -681,9 +749,22 @@ export class CustomerManager {
       const prod = GameState.products[pid];
       if (!prod) return;
       const evalRes = evaluatePriceFairness(prod);
-      if (evalRes.status === 'expensive') hasAbusivePrice = true;
-      if (evalRes.status === 'high') hasExpensive = true;
-      if (evalRes.status === 'cheap') hasCheap = true;
+      const effectivePrice = Number(prod.sellPrice) * (Number(inv.priceMultiplier) || 1.0);
+      const marketPrice = evalRes.marketPrice || Number(prod.marketPrice) || Number(prod.unitCost) * 2.4;
+
+      if (evalRes.status === 'expensive' || effectivePrice > marketPrice * 1.4) {
+        hasAbusivePrice = true;
+        if (!expensiveProductName) expensiveProductName = prod.name;
+      } else if (evalRes.status === 'high' || effectivePrice > marketPrice * 1.15) {
+        hasExpensive = true;
+        if (!expensiveProductName) expensiveProductName = prod.name;
+      } else if (evalRes.status === 'cheap' || effectivePrice <= marketPrice * 0.9) {
+        hasCheap = true;
+        if (!cheapProductName) cheapProductName = prod.name;
+      } else if (effectivePrice <= marketPrice) {
+        hasFairPrice = true;
+        if (!cheapProductName) cheapProductName = prod.name;
+      }
     });
 
     const feedback = selectCustomerFeedback({
@@ -693,9 +774,21 @@ export class CustomerManager {
       hasExpensive,
       hasAbusivePrice,
       hasCheap,
+      hasFairPrice,
+      expensiveProductName,
+      cheapProductName,
+      waitTime: customer.waitTime || 0,
       decorScore: GameState.decorScore || 0,
       usingSuperShelf,
     });
+
+    if (feedback.tone === 'warning') {
+      customer.mood = feedback.mood || 'annoyed';
+      customer.complaintReason = feedback.reason || 'store';
+    } else if (!customer.complaintReason) {
+      customer.mood = 'happy';
+    }
+
     this._setBubble(customer, feedback.text, feedback.tone, 4.5);
   }
 
@@ -773,7 +866,10 @@ export class CustomerManager {
     };
 
     if (inv.total <= 0) {
-      this._setBubble(customer, 'Vine por maquillaje y no hay nada...', 'warning', 4.5);
+      customer.mood = 'annoyed';
+      customer.complaintReason = 'empty';
+      const emptyFeedback = selectCustomerFeedback({ shelfTotal: 0 });
+      this._setBubble(customer, emptyFeedback.text, 'warning', 4.5);
       this._sendToExit(customer);
       return;
     }
@@ -782,15 +878,21 @@ export class CustomerManager {
     const affordableCandidates = [];
     let sawOverpriced = false;
     let sawCheapBargain = false;
+    let overpricedName = '';
+    let cheapName = '';
     Object.entries(inv.counts).forEach(([pid, qty]) => {
       const prod = GameState.products[pid];
       if (!prod || qty <= 0) return;
       const evalRes = evaluatePriceFairness(prod);
-      if (evalRes.status === 'cheap') {
+      const effectivePrice = Number(prod.sellPrice) * priceMultiplier;
+      const marketPrice = evalRes.marketPrice || Number(prod.marketPrice) || Number(prod.unitCost) * 2.4;
+      if (evalRes.status === 'cheap' || effectivePrice <= marketPrice) {
         sawCheapBargain = true;
+        if (!cheapName) cheapName = prod.name;
       }
-      if (evalRes.status === 'expensive' || evalRes.status === 'high') {
+      if (evalRes.status === 'expensive' || evalRes.status === 'high' || effectivePrice > marketPrice * 1.15) {
         sawOverpriced = true;
+        if (!overpricedName) overpricedName = prod.name;
       }
       for (let i = 0; i < qty; i++) {
         if (Math.random() <= evalRes.npcBuyChance) {
@@ -800,7 +902,15 @@ export class CustomerManager {
     });
 
     if (affordableCandidates.length === 0 && sawOverpriced) {
-      this._setBubble(customer, 'Está por encima del precio de mercado, paso', 'warning', 4.5);
+      customer.mood = 'annoyed';
+      customer.complaintReason = 'price';
+      const priceFeedback = selectCustomerFeedback({
+        cleanliness: 100,
+        shelfTotal: inv.total,
+        hasExpensive: true,
+        expensiveProductName: overpricedName,
+      });
+      this._setBubble(customer, priceFeedback.text, 'warning', 4.5);
       this._sendToExit(customer);
       return;
     }
@@ -811,7 +921,14 @@ export class CustomerManager {
     }
 
     if (sawCheapBargain && Math.random() < 0.65) {
-      this._setBubble(customer, '¡Qué ganga! Mejor precio que el mercado', 'positive', 4.0);
+      if (!customer.complaintReason) customer.mood = 'happy';
+      const cheapFeedback = selectCustomerFeedback({
+        cleanliness: 100,
+        shelfTotal: inv.total,
+        hasCheap: true,
+        cheapProductName: cheapName,
+      });
+      this._setBubble(customer, cheapFeedback.text, 'positive', 4.0);
     }
 
     const desiredCount = 1 + Math.floor(Math.random() * 4);
@@ -906,7 +1023,7 @@ export class CustomerManager {
     const queue = this._getQueueList();
     if (queue.length === 0) return null;
     const front = queue[0];
-    const dist = Math.hypot(front.rig.root.position.x - 17.8, front.rig.root.position.z + 2.0);
+    const dist = Math.hypot(front.rig.root.position.x - 16.0, front.rig.root.position.z - 4.2);
     if (dist > 1.35 && front.state !== 'AT_REGISTER') {
       return null;
     }
@@ -914,12 +1031,14 @@ export class CustomerManager {
     return front;
   }
 
-  completeCheckoutForCurrentCustomer(servedCustomer) {
+  completeCheckoutForCurrentCustomer(servedCustomer, farewellOptions = null) {
     const target = servedCustomer || this._getQueueList()[0];
     if (!target) return;
     target.rig.basketItemsSlot.clear();
     target.rig.basketGroup.visible = false;
-    this._setBubble(target, '¡Muchas gracias, hasta pronto!', 'positive', 3.4);
+    const farewellText = farewellOptions?.text || '¡Muchas gracias, todo excelente! Vuelvo pronto';
+    const farewellTone = farewellOptions?.tone || 'positive';
+    this._setBubble(target, farewellText, farewellTone, 3.8);
     this._sendToExit(target);
   }
 
@@ -955,36 +1074,63 @@ export class CustomerManager {
     this.customers = [];
   }
 
-  _updateBubblePosition(customer) {
+  _projectBubble(customer) {
     const el = customer.bubbleEl;
-    if (!el) return;
+    if (!el) return null;
 
-    const modalOpen = document.body.dataset.modalOpen === 'true';
+    const modalOpen = this.bubblesHidden || document.body.dataset.modalOpen === 'true';
     if (modalOpen || customer.bubbleTimer <= 0 || !customer.bubbleText) {
       el.style.display = 'none';
-      return;
+      return null;
     }
 
-    const pos = customer.rig.root.position;
-    _projVec.set(pos.x, pos.y + 2.65 * customer.profile.heightScale, pos.z);
+    if (customer.rig?.head) {
+      customer.rig.head.getWorldPosition(_headWorldPos);
+      _projVec.set(
+        _headWorldPos.x,
+        _headWorldPos.y + 0.56 * customer.profile.heightScale,
+        _headWorldPos.z,
+      );
+    } else {
+      const pos = customer.rig.root.position;
+      _projVec.set(pos.x, pos.y + 2.65 * customer.profile.heightScale, pos.z);
+    }
+
     const dist = this.camera.position.distanceTo(_projVec);
     if (dist > 22) {
       el.style.display = 'none';
-      return;
+      return null;
     }
 
     _projVec.project(this.camera);
     if (_projVec.z < -1 || _projVec.z > 1) {
       el.style.display = 'none';
-      return;
+      return null;
     }
 
     const sx = (_projVec.x * 0.5 + 0.5) * window.innerWidth;
     const sy = (-_projVec.y * 0.5 + 0.5) * window.innerHeight;
+    if (sx < -80 || sx > window.innerWidth + 80 || sy < -40 || sy > window.innerHeight + 40) {
+      el.style.display = 'none';
+      return null;
+    }
 
-    el.style.display = 'block';
-    el.style.left = `${sx.toFixed(1)}px`;
-    el.style.top = `${sy.toFixed(1)}px`;
+    return { customer, el, sx, sy, dist };
+  }
+
+  _renderVisibleBubbles(candidates) {
+    if (candidates.length === 0) return;
+    candidates.sort((a, b) => a.dist - b.dist);
+    for (let i = 0; i < candidates.length; i++) {
+      const item = candidates[i];
+      if (i < MAX_VISIBLE_BUBBLES) {
+        item.el.style.display = 'block';
+        item.el.style.left = `${item.sx.toFixed(1)}px`;
+        item.el.style.top = `${item.sy.toFixed(1)}px`;
+      } else {
+        item.el.style.display = 'none';
+      }
+    }
   }
 
   update(delta) {
@@ -1004,11 +1150,15 @@ export class CustomerManager {
     }
 
     const queue = this._getQueueList();
+    const bubbleCandidates = [];
 
     for (let i = this.customers.length - 1; i >= 0; i--) {
       const c = this.customers[i];
       if (c.bubbleTimer > 0) {
         c.bubbleTimer -= dt;
+      }
+      if (c.commentCooldown > 0) {
+        c.commentCooldown -= dt;
       }
 
       if (c.state === 'ENTERING_CORRIDOR') {
@@ -1018,7 +1168,8 @@ export class CustomerManager {
             { x: 6.8, z: c.rig.root.position.z >= 0 ? 18 : -18 },
           ];
           this._setBubble(c, 'Oh, ya cerraron...', 'warning', 2.8);
-          this._updateBubblePosition(c);
+          const proj = this._projectBubble(c);
+          if (proj) bubbleCandidates.push(proj);
           continue;
         }
         const wp = c.waypoints[0];
@@ -1082,6 +1233,9 @@ export class CustomerManager {
           this._evaluateStoreBubble(c);
         } else if (this._moveToward(c, wp.x, wp.z, dt)) {
           c.waypoints.shift();
+        } else if (c.commentCooldown <= 0 && c.bubbleTimer <= 0 && c.rig.root.position.x > 11.8) {
+          this._evaluateStoreBubble(c);
+          c.commentCooldown = 6.5 + Math.random() * 4.5;
         }
       } else if (c.state === 'SHOPPING') {
         this._relaxLimbs(c, dt);
@@ -1141,13 +1295,19 @@ export class CustomerManager {
         }
       } else if (c.state === 'QUEUEING' || c.state === 'AT_REGISTER') {
         c.waitTime += dt;
+        if (c.waitTime > 12 && c.commentCooldown <= 0 && c.bubbleTimer <= 0) {
+          c.mood = 'impatient';
+          c.complaintReason = 'wait';
+          const waitFeedback = selectCustomerFeedback({ waitTime: c.waitTime });
+          this._setBubble(c, waitFeedback.text, 'warning', 4.2);
+          c.commentCooldown = 8.5 + Math.random() * 4.0;
+        }
         const slotIdx = Math.max(0, queue.indexOf(c));
-        const targetX = 17.8 + slotIdx * 1.15;
-        const targetZ = -2.0;
-        const arrived = this._moveToward(c, targetX, targetZ, dt);
+        const queueSpot = getCheckoutQueueSpot(slotIdx);
+        const arrived = this._moveToward(c, queueSpot.x, queueSpot.z, dt);
         if (arrived) {
           this._relaxLimbs(c, dt);
-          const desiredYaw = -Math.PI / 2;
+          const desiredYaw = 0;
           let diff = desiredYaw - c.rig.root.rotation.y;
           while (diff > Math.PI) diff -= Math.PI * 2;
           while (diff < -Math.PI) diff += Math.PI * 2;
@@ -1183,7 +1343,12 @@ export class CustomerManager {
         }
       }
 
-      this._updateBubblePosition(c);
+      const proj = this._projectBubble(c);
+      if (proj) {
+        bubbleCandidates.push(proj);
+      }
     }
+
+    this._renderVisibleBubbles(bubbleCandidates);
   }
 }

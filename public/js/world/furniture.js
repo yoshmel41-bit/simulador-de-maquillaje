@@ -1,7 +1,20 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createTerraSoulBlushMesh } from './terraSoulBlush.js';
-import { GameState, evaluatePriceFairness } from './state.js';
+import {
+  COLOMBIAN_PRODUCT_DEFS,
+  createColombianProductMesh,
+  drawColombianProductIcon,
+  isColombianProduct,
+} from './colombianBrands.js';
+import {
+  GameState,
+  evaluatePriceFairness,
+  addMoney,
+  addDecorScore,
+  removePlacedItem,
+  formatMoney,
+} from '../core/state.js';
 
 const PRODUCT_DISPLAY_CONFIG = {
   blush: { name: 'Rubor Terra Soul', color: '#9e4756', dark: '#8c2432', hex: 0x9e4756 },
@@ -26,6 +39,12 @@ const PRODUCT_DISPLAY_CONFIG = {
   liquid_highlighter: { name: 'Iluminador Glow', color: '#fcd34d', dark: '#b45309', hex: 0xfcd34d },
   led_mirror: { name: 'Espejo LED Portátil', color: '#e0f2fe', dark: '#0284c7', hex: 0xbae6fd },
   vip_perfume: { name: 'Perfume VIP Royal', color: '#a855f7', dark: '#581c87', hex: 0x9333ea },
+  ...Object.fromEntries(
+    Object.values(COLOMBIAN_PRODUCT_DEFS).map((def) => [
+      def.id,
+      { name: def.name, color: def.color, dark: def.dark, hex: def.hex },
+    ]),
+  ),
 };
 
 const SHELF_CAPACITY = 24;
@@ -143,6 +162,288 @@ export const FURNITURE_SPECS = {
     footprintZ: 2.6,
     hasCollider: false,
     decorPoints: 9,
+    cost: 220,
+  },
+  // --- Catálogo ampliado de Decoraciones (9 categorías) ---
+  decor_pendant_gold: {
+    type: 'decor_pendant_gold',
+    label: 'Lámpara Aro Dorado LED',
+    category: 'prop',
+    footprintX: 0.72,
+    footprintZ: 0.72,
+    hasCollider: false,
+    decorPoints: 10,
+    cost: 220,
+  },
+  decor_ring_light: {
+    type: 'decor_ring_light',
+    label: 'Ring Light con Trípode Selfie',
+    category: 'prop',
+    footprintX: 0.68,
+    footprintZ: 0.68,
+    hasCollider: true,
+    decorPoints: 14,
+    cost: 280,
+  },
+  decor_neon_glow: {
+    type: 'decor_neon_glow',
+    label: 'Letrero Neón "GLOW UP"',
+    category: 'prop',
+    footprintX: 0.36,
+    footprintZ: 1.38,
+    hasCollider: true,
+    decorPoints: 18,
+    cost: 350,
+  },
+  decor_crystal_lamp: {
+    type: 'decor_crystal_lamp',
+    label: 'Plafón Cristal Glam',
+    category: 'prop',
+    footprintX: 0.68,
+    footprintZ: 0.68,
+    hasCollider: false,
+    decorPoints: 8,
+    cost: 190,
+  },
+  decor_hollywood_vanity: {
+    type: 'decor_hollywood_vanity',
+    label: 'Tocador Hollywood LED',
+    category: 'prop',
+    footprintX: 0.78,
+    footprintZ: 1.44,
+    hasCollider: true,
+    decorPoints: 25,
+    cost: 600,
+  },
+  decor_glass_showcase: {
+    type: 'decor_glass_showcase',
+    label: 'Vitrina Cristal y Oro',
+    category: 'prop',
+    footprintX: 0.98,
+    footprintZ: 1.54,
+    hasCollider: true,
+    decorPoints: 20,
+    cost: 450,
+  },
+  decor_perfume_island: {
+    type: 'decor_perfume_island',
+    label: 'Isla Probador de Perfumes',
+    category: 'prop',
+    footprintX: 1.18,
+    footprintZ: 1.18,
+    hasCollider: true,
+    decorPoints: 22,
+    cost: 520,
+  },
+  decor_floating_console: {
+    type: 'decor_floating_console',
+    label: 'Consola Boutique Rosa/Oro',
+    category: 'prop',
+    footprintX: 0.62,
+    footprintZ: 1.42,
+    hasCollider: true,
+    decorPoints: 16,
+    cost: 380,
+  },
+  decor_monstera: {
+    type: 'decor_monstera',
+    label: 'Maceta Alta Monstera',
+    category: 'prop',
+    footprintX: 0.66,
+    footprintZ: 0.66,
+    hasCollider: true,
+    decorPoints: 9,
+    cost: 140,
+  },
+  decor_rose_planter: {
+    type: 'decor_rose_planter',
+    label: 'Jardinera Rosas Pastel',
+    category: 'prop',
+    footprintX: 0.62,
+    footprintZ: 1.24,
+    hasCollider: true,
+    decorPoints: 12,
+    cost: 180,
+  },
+  decor_cherry_blossom: {
+    type: 'decor_cherry_blossom',
+    label: 'Árbol de Cerezo Dorado',
+    category: 'prop',
+    footprintX: 0.88,
+    footprintZ: 0.88,
+    hasCollider: true,
+    decorPoints: 18,
+    cost: 320,
+  },
+  decor_cactus_white: {
+    type: 'decor_cactus_white',
+    label: 'Cactus Cerámico Blanco',
+    category: 'prop',
+    footprintX: 0.56,
+    footprintZ: 0.56,
+    hasCollider: true,
+    decorPoints: 6,
+    cost: 95,
+  },
+  decor_boucle_chair: {
+    type: 'decor_boucle_chair',
+    label: 'Sillón Curvo Bouclé Blanco',
+    category: 'prop',
+    footprintX: 0.82,
+    footprintZ: 0.82,
+    hasCollider: true,
+    decorPoints: 10,
+    cost: 180,
+  },
+  decor_velvet_sofa: {
+    type: 'decor_velvet_sofa',
+    label: 'Sofá Loveseat Terciopelo',
+    category: 'prop',
+    footprintX: 0.86,
+    footprintZ: 1.56,
+    hasCollider: true,
+    decorPoints: 20,
+    cost: 360,
+  },
+  decor_gold_pouf: {
+    type: 'decor_gold_pouf',
+    label: 'Puf Redondo Rosa/Oro',
+    category: 'prop',
+    footprintX: 0.62,
+    footprintZ: 0.62,
+    hasCollider: true,
+    decorPoints: 8,
+    cost: 130,
+  },
+  decor_makeup_stool: {
+    type: 'decor_makeup_stool',
+    label: 'Taburete Giratorio Maquillaje',
+    category: 'prop',
+    footprintX: 0.58,
+    footprintZ: 0.58,
+    hasCollider: true,
+    decorPoints: 9,
+    cost: 160,
+  },
+  decor_marble_table: {
+    type: 'decor_marble_table',
+    label: 'Mesa Auxiliar Mármol y Oro',
+    category: 'prop',
+    footprintX: 0.78,
+    footprintZ: 0.78,
+    hasCollider: true,
+    decorPoints: 11,
+    cost: 200,
+  },
+  decor_light_pedestal: {
+    type: 'decor_light_pedestal',
+    label: 'Pedestal Exhibidor con Luz',
+    category: 'prop',
+    footprintX: 0.72,
+    footprintZ: 0.72,
+    hasCollider: true,
+    decorPoints: 14,
+    cost: 240,
+  },
+  decor_gold_cart: {
+    type: 'decor_gold_cart',
+    label: 'Carrito Cosmético Dorado',
+    category: 'prop',
+    footprintX: 0.64,
+    footprintZ: 0.96,
+    hasCollider: true,
+    decorPoints: 16,
+    cost: 290,
+  },
+  decor_acrylic_table: {
+    type: 'decor_acrylic_table',
+    label: 'Mesa Baja Acrílica',
+    category: 'prop',
+    footprintX: 0.76,
+    footprintZ: 1.14,
+    hasCollider: true,
+    decorPoints: 9,
+    cost: 175,
+  },
+  decor_selfie_mirror: {
+    type: 'decor_selfie_mirror',
+    label: 'Espejo Arco Dorado',
+    category: 'prop',
+    footprintX: 0.56,
+    footprintZ: 0.92,
+    hasCollider: true,
+    decorPoints: 19,
+    cost: 340,
+  },
+  decor_art_triptych: {
+    type: 'decor_art_triptych',
+    label: 'Tríptico Cuadros Fashion',
+    category: 'prop',
+    footprintX: 0.34,
+    footprintZ: 1.56,
+    hasCollider: true,
+    decorPoints: 12,
+    cost: 210,
+  },
+  decor_flower_arch: {
+    type: 'decor_flower_arch',
+    label: 'Arco de Flores Pastel',
+    category: 'prop',
+    footprintX: 0.62,
+    footprintZ: 2.15,
+    hasCollider: false,
+    decorPoints: 24,
+    cost: 420,
+  },
+  decor_led_curtain: {
+    type: 'decor_led_curtain',
+    label: 'Cortina Luces LED Escaparate',
+    category: 'prop',
+    footprintX: 0.32,
+    footprintZ: 2.0,
+    hasCollider: false,
+    decorPoints: 15,
+    cost: 260,
+  },
+  decor_fluffy_rug: {
+    type: 'decor_fluffy_rug',
+    label: 'Alfombra Redonda Peluda Rosa',
+    category: 'rug',
+    footprintX: 1.95,
+    footprintZ: 1.95,
+    hasCollider: false,
+    decorPoints: 10,
+    cost: 180,
+  },
+  decor_vip_carpet: {
+    type: 'decor_vip_carpet',
+    label: 'Alfombra VIP Pasarela',
+    category: 'rug',
+    footprintX: 1.6,
+    footprintZ: 3.1,
+    hasCollider: false,
+    decorPoints: 14,
+    cost: 260,
+  },
+  decor_velvet_stanchion: {
+    type: 'decor_velvet_stanchion',
+    label: 'Separadores Terciopelo VIP',
+    category: 'prop',
+    footprintX: 0.42,
+    footprintZ: 1.52,
+    hasCollider: true,
+    decorPoints: 12,
+    cost: 220,
+  },
+  decor_boutique_bags: {
+    type: 'decor_boutique_bags',
+    label: 'Set Bolsas Boutique',
+    category: 'prop',
+    footprintX: 0.66,
+    footprintZ: 0.84,
+    hasCollider: true,
+    decorPoints: 9,
+    cost: 150,
   },
 };
 
@@ -565,6 +866,12 @@ function drawProductLabelIcon(ctx, productId, cfg, x, y, w, h) {
   ctx.strokeStyle = cfg.color;
   ctx.stroke();
 
+  // Productos colombianos: ilustración propia de la marca en la etiqueta de la caja
+  if (isColombianProduct(productId) && drawColombianProductIcon(ctx, productId, x + 2, y + 2, w - 4, h - 4)) {
+    ctx.restore();
+    return;
+  }
+
   const cx = x + w / 2;
   const cy = y + h / 2;
 
@@ -762,6 +1069,19 @@ export function createProductMesh(productId = 'blush', variantOrOptions = {}) {
     ? Number(variantOrOptions.variantIndex || 0)
     : Number(variantOrOptions || 0);
   const blushMode = isOptionsObj ? (variantOrOptions.mode || 'shelf') : 'closed';
+
+  if (isColombianProduct(productId)) {
+    const colombianMesh = createColombianProductMesh(productId, {
+      mode: blushMode,
+      scale: blushMode === 'shelf' ? 1.1 : 1.0,
+    });
+    if (colombianMesh) {
+      if (blushMode === 'closed') {
+        colombianMesh.rotation.y = -Math.PI * 0.56;
+      }
+      return colombianMesh;
+    }
+  }
 
   if (productId === 'blush') {
     const scale = blushMode === 'shelf' ? 1.18 : 1.08;
@@ -2131,6 +2451,531 @@ function createDecorationKioskMesh() {
   return kiosk;
 }
 
+let decorMatCache = null;
+
+function getDecorMatCache() {
+  if (decorMatCache) return decorMatCache;
+  decorMatCache = {
+    gold: new THREE.MeshStandardMaterial({
+      color: 0xd4af37,
+      roughness: 0.22,
+      metalness: 0.85,
+      envMapIntensity: 1.3,
+    }),
+    whiteGloss: new THREE.MeshStandardMaterial({
+      color: 0xfcfcfd,
+      roughness: 0.22,
+      metalness: 0.08,
+      envMapIntensity: 1.0,
+    }),
+    cream: new THREE.MeshStandardMaterial({
+      color: 0xfaf5eb,
+      roughness: 0.55,
+      metalness: 0.04,
+    }),
+    marble: new THREE.MeshStandardMaterial({
+      color: 0xf8fafc,
+      roughness: 0.18,
+      metalness: 0.1,
+      envMapIntensity: 1.1,
+    }),
+    mirror: new THREE.MeshStandardMaterial({
+      color: 0xe6f6ff,
+      metalness: 0.92,
+      roughness: 0.08,
+      envMapIntensity: 1.5,
+    }),
+    acrylic: new THREE.MeshPhysicalMaterial({
+      color: 0xeaf8ff,
+      transparent: true,
+      opacity: 0.36,
+      roughness: 0.08,
+      metalness: 0.05,
+      clearcoat: 1.0,
+      depthWrite: false,
+    }),
+    ledWarm: new THREE.MeshStandardMaterial({
+      color: 0xfffdf2,
+      emissive: 0xffe8a3,
+      emissiveIntensity: 1.65,
+      roughness: 0.15,
+    }),
+    neonPink: new THREE.MeshStandardMaterial({
+      color: 0xffc6ec,
+      emissive: 0xff2e93,
+      emissiveIntensity: 1.8,
+      roughness: 0.2,
+    }),
+    velvetPink: new THREE.MeshStandardMaterial({
+      color: 0xf472b6,
+      roughness: 0.88,
+      metalness: 0.04,
+    }),
+    velvetRose: new THREE.MeshStandardMaterial({
+      color: 0xe11d48,
+      roughness: 0.88,
+      metalness: 0.04,
+    }),
+    boucleWhite: new THREE.MeshStandardMaterial({
+      color: 0xf8f6f2,
+      roughness: 0.92,
+      metalness: 0.02,
+    }),
+    pastelPink: new THREE.MeshStandardMaterial({
+      color: 0xfbcfe8,
+      roughness: 0.52,
+      metalness: 0.04,
+    }),
+    leafGreen: new THREE.MeshStandardMaterial({
+      color: 0x22c55e,
+      roughness: 0.62,
+      metalness: 0.04,
+    }),
+    leafDark: new THREE.MeshStandardMaterial({
+      color: 0x15803d,
+      roughness: 0.65,
+      metalness: 0.04,
+    }),
+    blossomPink: new THREE.MeshStandardMaterial({
+      color: 0xf9a8d4,
+      roughness: 0.65,
+      metalness: 0.03,
+    }),
+    woodDark: new THREE.MeshStandardMaterial({
+      color: 0x6b4226,
+      roughness: 0.68,
+      metalness: 0.05,
+    }),
+    darkMetal: new THREE.MeshStandardMaterial({
+      color: 0x1e293b,
+      roughness: 0.35,
+      metalness: 0.72,
+    }),
+    mint: new THREE.MeshStandardMaterial({
+      color: 0x6ee7b7,
+      roughness: 0.55,
+      metalness: 0.05,
+    }),
+  };
+  return decorMatCache;
+}
+
+/**
+ * Generador estilizado low-poly PBR para todas las piezas decorativas colocables.
+ */
+export function createDecorationMesh(decorId) {
+  const m = getDecorMatCache();
+  const g = new THREE.Group();
+  g.name = `Decor_${decorId}`;
+
+  const addShadowBox = (w, h, d, mat, x, y, z) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    g.add(mesh);
+    return mesh;
+  };
+
+  switch (decorId) {
+    case 'decor_pendant_gold': {
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.06, 16), m.gold);
+      base.position.y = 0.03;
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 2.1, 10), m.gold);
+      pole.position.y = 1.08;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.032, 10, 24), m.gold);
+      ring.position.y = 2.28;
+      const ledRing = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.02, 8, 24), m.ledWarm);
+      ledRing.position.y = 2.28;
+      g.add(base, pole, ring, ledRing);
+      break;
+    }
+
+    case 'decor_ring_light': {
+      for (let i = 0; i < 3; i++) {
+        const ang = (i / 3) * Math.PI * 2;
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.62, 8), m.darkMetal);
+        leg.position.set(Math.cos(ang) * 0.16, 0.26, Math.sin(ang) * 0.16);
+        leg.rotation.z = Math.cos(ang) * 0.42;
+        leg.rotation.x = -Math.sin(ang) * 0.42;
+        g.add(leg);
+      }
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 1.35, 10), m.darkMetal);
+      mast.position.y = 1.1;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.035, 10, 24), m.ledWarm);
+      ring.position.y = 1.98;
+      const phone = addShadowBox(0.08, 0.14, 0.02, m.darkMetal, 0, 1.98, 0.02);
+      phone.castShadow = false;
+      g.add(mast, ring);
+      break;
+    }
+
+    case 'decor_neon_glow': {
+      addShadowBox(0.16, 0.12, 1.24, m.darkMetal, 0, 0.06, 0);
+      addShadowBox(0.08, 1.45, 1.18, m.whiteGloss, 0, 0.85, 0);
+      addShadowBox(0.1, 1.35, 1.08, m.darkMetal, 0, 0.85, 0);
+      const topBar = addShadowBox(0.12, 0.08, 0.92, m.neonPink, 0, 1.18, 0);
+      const midBar = addShadowBox(0.12, 0.08, 0.72, m.neonPink, 0, 0.88, 0);
+      const botBar = addShadowBox(0.12, 0.08, 0.84, m.ledWarm, 0, 0.58, 0);
+      topBar.castShadow = midBar.castShadow = botBar.castShadow = false;
+      break;
+    }
+
+    case 'decor_crystal_lamp': {
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.06, 16), m.gold);
+      base.position.y = 2.55;
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 0.24, 12), m.ledWarm);
+      core.position.y = 2.4;
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const drop = new THREE.Mesh(new THREE.OctahedronGeometry(0.07, 0), m.acrylic);
+        drop.position.set(Math.cos(a) * 0.24, 2.34, Math.sin(a) * 0.24);
+        g.add(drop);
+      }
+      g.add(base, core);
+      break;
+    }
+
+    case 'decor_hollywood_vanity':
+    case 'vanity_mirror': {
+      addShadowBox(0.64, 0.76, 1.32, m.whiteGloss, 0, 0.38, 0);
+      addShadowBox(0.68, 0.05, 1.36, m.gold, 0, 0.77, 0);
+      addShadowBox(0.08, 0.94, 1.18, m.gold, -0.24, 1.26, 0);
+      addShadowBox(0.04, 0.84, 1.08, m.mirror, -0.2, 1.26, 0);
+      for (let i = 0; i < 5; i++) {
+        const z = -0.46 + i * 0.23;
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 10), m.ledWarm);
+        bulb.position.set(-0.18, 1.7, z);
+        g.add(bulb);
+      }
+      [-0.45, 0.45].forEach((z) => {
+        const bulbL = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 10), m.ledWarm);
+        bulbL.position.set(-0.18, 1.28, z);
+        g.add(bulbL);
+      });
+      const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.42, 14), m.velvetPink);
+      stool.position.set(0.55, 0.21, 0);
+      stool.castShadow = true;
+      g.add(stool);
+      break;
+    }
+
+    case 'decor_glass_showcase':
+    case 'glass_showcase': {
+      return createGlassShowcase({ name: `Decor_${decorId}`, whiteGlossMat: m.whiteGloss, goldTrimMat: m.gold, ledMat: m.ledWarm });
+    }
+
+    case 'decor_perfume_island': {
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.58, 0.74, 18), m.whiteGloss);
+      base.position.y = 0.37;
+      base.castShadow = true;
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.05, 18), m.gold);
+      rim.position.y = 0.76;
+      const topTier = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.16, 16), m.gold);
+      topTier.position.y = 0.86;
+      g.add(base, rim, topTier);
+      for (let i = 0; i < 4; i++) {
+        const ang = (i / 4) * Math.PI * 2;
+        const bottle = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.16, 0.11), i % 2 === 0 ? m.pastelPink : m.mint);
+        bottle.position.set(Math.cos(ang) * 0.4, 0.87, Math.sin(ang) * 0.4);
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 8), m.gold);
+        cap.position.set(Math.cos(ang) * 0.4, 0.97, Math.sin(ang) * 0.4);
+        g.add(bottle, cap);
+      }
+      break;
+    }
+
+    case 'decor_floating_console': {
+      [-0.56, 0.56].forEach((z) => {
+        const leg = addShadowBox(0.06, 0.78, 0.06, m.gold, 0, 0.39, z);
+        leg.castShadow = true;
+      });
+      addShadowBox(0.52, 0.24, 1.32, m.pastelPink, 0, 0.76, 0);
+      addShadowBox(0.54, 0.04, 1.34, m.marble, 0, 0.9, 0);
+      addShadowBox(0.04, 0.05, 0.3, m.gold, 0.27, 0.76, -0.3);
+      addShadowBox(0.04, 0.05, 0.3, m.gold, 0.27, 0.76, 0.3);
+      break;
+    }
+
+    case 'decor_monstera':
+    case 'plant_pot': {
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.48, 14), m.cream);
+      pot.position.y = 0.24;
+      pot.castShadow = true;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.02, 8, 18), m.gold);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.46;
+      g.add(pot, ring);
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2;
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), i % 2 === 0 ? m.leafGreen : m.leafDark);
+        leaf.scale.set(1.25, 0.28, 0.85);
+        leaf.position.set(Math.cos(ang) * 0.18, 0.65 + (i % 2) * 0.16, Math.sin(ang) * 0.18);
+        leaf.rotation.y = -ang;
+        leaf.rotation.z = 0.35;
+        g.add(leaf);
+      }
+      break;
+    }
+
+    case 'decor_rose_planter': {
+      addShadowBox(0.48, 0.44, 1.12, m.whiteGloss, 0, 0.22, 0);
+      addShadowBox(0.5, 0.04, 1.14, m.gold, 0, 0.44, 0);
+      const bush = addShadowBox(0.4, 0.24, 1.0, m.leafDark, 0, 0.54, 0);
+      bush.castShadow = false;
+      for (let i = 0; i < 5; i++) {
+        const rose = new THREE.Mesh(new THREE.DodecahedronGeometry(0.09, 0), i % 2 === 0 ? m.blossomPink : m.velvetPink);
+        rose.position.set((i % 2 === 0 ? 0.08 : -0.08), 0.7, -0.38 + i * 0.19);
+        g.add(rose);
+      }
+      break;
+    }
+
+    case 'decor_cherry_blossom': {
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.2, 0.44, 14), m.gold);
+      pot.position.y = 0.22;
+      pot.castShadow = true;
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 1.15, 10), m.woodDark);
+      trunk.position.y = 0.96;
+      trunk.castShadow = true;
+      g.add(pot, trunk);
+      [
+        [0, 1.62, 0, 0.38],
+        [-0.22, 1.46, 0.18, 0.28],
+        [0.24, 1.48, -0.16, 0.28],
+        [0.05, 1.42, -0.24, 0.24],
+      ].forEach(([cx, cy, cz, r], idx) => {
+        const canopy = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), idx % 2 === 0 ? m.blossomPink : m.pastelPink);
+        canopy.position.set(cx, cy, cz);
+        canopy.castShadow = true;
+        g.add(canopy);
+      });
+      break;
+    }
+
+    case 'decor_cactus_white': {
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.15, 0.28, 12), m.whiteGloss);
+      pot.position.y = 0.14;
+      pot.castShadow = true;
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.44, 6, 10), m.leafGreen);
+      body.position.y = 0.56;
+      body.castShadow = true;
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.18, 4, 8), m.leafGreen);
+      arm.position.set(0.15, 0.58, 0);
+      arm.rotation.z = -0.6;
+      g.add(pot, body, arm);
+      break;
+    }
+
+    case 'decor_boucle_chair':
+    case 'waiting_chair': {
+      const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.2, 16), m.boucleWhite);
+      seat.position.y = 0.38;
+      seat.castShadow = true;
+      const back = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.42, 16, 1, false, Math.PI * 0.25, Math.PI * 1.5), m.boucleWhite);
+      back.position.y = 0.62;
+      back.castShadow = true;
+      g.add(seat, back);
+      [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.02, 0.28, 8), m.gold);
+        leg.position.set(lx, 0.14, lz);
+        g.add(leg);
+      });
+      break;
+    }
+
+    case 'decor_velvet_sofa': {
+      addShadowBox(0.68, 0.26, 1.38, m.velvetPink, 0, 0.32, 0);
+      addShadowBox(0.18, 0.5, 1.38, m.velvetPink, -0.26, 0.68, 0);
+      addShadowBox(0.68, 0.36, 0.16, m.velvetPink, 0, 0.52, -0.64);
+      addShadowBox(0.68, 0.36, 0.16, m.velvetPink, 0, 0.52, 0.64);
+      [[-0.26, -0.6], [0.26, -0.6], [-0.26, 0.6], [0.26, 0.6]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.022, 0.2, 8), m.gold);
+        leg.position.set(lx, 0.1, lz);
+        g.add(leg);
+      });
+      break;
+    }
+
+    case 'decor_gold_pouf': {
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.28, 0.12, 16), m.gold);
+      base.position.y = 0.06;
+      const cushion = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.3, 18), m.velvetPink);
+      cushion.position.y = 0.27;
+      cushion.castShadow = true;
+      g.add(base, cushion);
+      break;
+    }
+
+    case 'decor_makeup_stool': {
+      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.04, 16), m.gold);
+      foot.position.y = 0.02;
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.52, 10), m.gold);
+      stem.position.y = 0.28;
+      const cushion = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.2, 0.12, 16), m.boucleWhite);
+      cushion.position.y = 0.58;
+      cushion.castShadow = true;
+      g.add(foot, stem, cushion);
+      break;
+    }
+
+    case 'decor_marble_table':
+    case 'side_table': {
+      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.28, 0.05, 16), m.gold);
+      foot.position.y = 0.025;
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.66, 10), m.gold);
+      stem.position.y = 0.36;
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.06, 18), m.marble);
+      top.position.y = 0.72;
+      top.castShadow = true;
+      g.add(foot, stem, top);
+      break;
+    }
+
+    case 'decor_light_pedestal': {
+      addShadowBox(0.56, 0.92, 0.56, m.whiteGloss, 0, 0.46, 0);
+      addShadowBox(0.58, 0.04, 0.58, m.ledWarm, 0, 0.94, 0);
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), m.neonPink);
+      gem.position.y = 1.16;
+      g.add(gem);
+      break;
+    }
+
+    case 'decor_gold_cart': {
+      [-0.4, 0.4].forEach((z) => {
+        [-0.24, 0.24].forEach((x) => {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.86, 8), m.gold);
+          post.position.set(x, 0.46, z);
+          const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 10), m.darkMetal);
+          wheel.rotation.z = Math.PI / 2;
+          wheel.position.set(x, 0.045, z);
+          g.add(post, wheel);
+        });
+      });
+      addShadowBox(0.52, 0.04, 0.84, m.mirror, 0, 0.28, 0);
+      addShadowBox(0.52, 0.04, 0.84, m.mirror, 0, 0.78, 0);
+      break;
+    }
+
+    case 'decor_acrylic_table': {
+      addShadowBox(0.68, 0.05, 1.04, m.acrylic, 0, 0.44, 0);
+      addShadowBox(0.05, 0.42, 1.04, m.acrylic, -0.31, 0.21, 0);
+      addShadowBox(0.05, 0.42, 1.04, m.acrylic, 0.31, 0.21, 0);
+      break;
+    }
+
+    case 'decor_selfie_mirror': {
+      addShadowBox(0.4, 0.06, 0.78, m.gold, 0, 0.03, 0);
+      addShadowBox(0.08, 1.65, 0.76, m.gold, -0.1, 0.88, 0);
+      addShadowBox(0.04, 1.54, 0.66, m.mirror, -0.07, 0.88, 0);
+      const arch = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.08, 18, 1, false, 0, Math.PI), m.gold);
+      arch.rotation.z = Math.PI / 2;
+      arch.rotation.y = Math.PI / 2;
+      arch.position.set(-0.1, 1.7, 0);
+      g.add(arch);
+      break;
+    }
+
+    case 'decor_art_triptych': {
+      [-0.48, 0, 0.48].forEach((z, idx) => {
+        addShadowBox(0.08, 0.92, 0.38, m.gold, 0, 1.35, z);
+        const canvasMat = idx === 0 ? m.pastelPink : idx === 1 ? m.cream : m.blossomPink;
+        addShadowBox(0.09, 0.82, 0.3, canvasMat, 0.01, 1.35, z);
+      });
+      addShadowBox(0.24, 0.06, 1.44, m.whiteGloss, 0, 0.03, 0);
+      break;
+    }
+
+    case 'decor_flower_arch': {
+      [-0.95, 0.95].forEach((z) => {
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 2.1, 10), m.gold);
+        col.position.set(0, 1.05, z);
+        col.castShadow = true;
+        g.add(col);
+      });
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.08, 10, 24, Math.PI), m.gold);
+      arch.rotation.y = Math.PI / 2;
+      arch.position.set(0, 2.1, 0);
+      g.add(arch);
+      for (let i = 0; i <= 8; i++) {
+        const ang = (i / 8) * Math.PI;
+        const flower = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(0.14, 0),
+          i % 2 === 0 ? m.blossomPink : m.pastelPink,
+        );
+        flower.position.set(0.06, 2.1 + Math.sin(ang) * 0.95, Math.cos(ang) * 0.95);
+        g.add(flower);
+      }
+      break;
+    }
+
+    case 'decor_led_curtain': {
+      addShadowBox(0.1, 0.08, 1.88, m.gold, 0, 2.38, 0);
+      for (let i = 0; i < 7; i++) {
+        const z = -0.84 + i * 0.28;
+        const strand = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.9, 6), m.ledWarm);
+        strand.position.set(0, 1.42, z);
+        const drop = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), m.ledWarm);
+        drop.position.set(0, 0.48 + (i % 2) * 0.16, z);
+        g.add(strand, drop);
+      }
+      break;
+    }
+
+    case 'decor_fluffy_rug': {
+      const rug = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.94, 0.03, 24), m.pastelPink);
+      rug.position.y = 0.015;
+      rug.receiveShadow = true;
+      const trim = new THREE.Mesh(new THREE.RingGeometry(0.84, 0.92, 24), m.gold);
+      trim.rotation.x = -Math.PI / 2;
+      trim.position.y = 0.032;
+      g.add(rug, trim);
+      break;
+    }
+
+    case 'decor_vip_carpet': {
+      const carpet = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.028, 2.95), m.velvetRose);
+      carpet.position.y = 0.014;
+      carpet.receiveShadow = true;
+      const border = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.018, 3.03), m.gold);
+      border.position.y = 0.009;
+      g.add(border, carpet);
+      break;
+    }
+
+    case 'decor_velvet_stanchion': {
+      [-0.62, 0.62].forEach((z) => {
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.04, 14), m.gold);
+        base.position.set(0, 0.02, z);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.88, 10), m.gold);
+        post.position.set(0, 0.46, z);
+        const ball = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), m.gold);
+        ball.position.set(0, 0.92, z);
+        g.add(base, post, ball);
+      });
+      const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 1.24, 8), m.velvetRose);
+      rope.rotation.x = Math.PI / 2;
+      rope.position.set(0, 0.72, 0);
+      g.add(rope);
+      break;
+    }
+
+    case 'decor_boutique_bags': {
+      addShadowBox(0.28, 0.36, 0.16, m.pastelPink, -0.1, 0.18, -0.16);
+      addShadowBox(0.22, 0.28, 0.14, m.velvetPink, 0.12, 0.14, 0.12);
+      addShadowBox(0.24, 0.18, 0.24, m.whiteGloss, -0.02, 0.09, 0.2);
+      addShadowBox(0.25, 0.04, 0.25, m.gold, -0.02, 0.19, 0.2);
+      break;
+    }
+
+    default: {
+      return createDecorRug();
+    }
+  }
+
+  return g;
+}
+
 function registerInteractive(root, userData, interactiveObjects) {
   root.userData = { ...userData, interactive: true };
   root.traverse((child) => {
@@ -2209,7 +3054,8 @@ export function buildInitialFurniture(scene) {
 
   // 1. Mostrador de caja registradora
   const checkoutGroup = new THREE.Group();
-  checkoutGroup.position.set(16.5, 0, -2.2);
+  checkoutGroup.position.set(16.0, 0, 5.6);
+  checkoutGroup.rotation.y = -Math.PI / 2;
 
   const counterBody = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.92, 2.4), whiteGlossMat);
   counterBody.position.set(0, 0.46, 0);
@@ -2289,76 +3135,102 @@ export function buildInitialFurniture(scene) {
   );
   furnitureGroup.add(checkoutGroup);
 
-  const checkoutBox = new THREE.Box3(
-    new THREE.Vector3(16.5 - 0.5, 0, -2.2 - 1.22),
-    new THREE.Vector3(16.5 + 0.5, 1.7, -2.2 + 1.22),
-  );
+  const checkoutBox = new THREE.Box3().setFromObject(checkoutGroup);
   colliders.push(checkoutBox);
 
-  // 2. Estante inicial Estante_1
+  // 2. Estanterías iniciales contra las paredes izquierda y del fondo
   const shelvesRegistry = new Map();
+  const starterShelfIds = [];
+  const starterShelfPlacements = [
+    { id: 'shelf_1', name: 'Estante_1', x: 14.5, z: -6.8, rotY: Math.PI / 2 },
+    { id: 'shelf_2', name: 'Estante_2', x: 18.0, z: -6.8, rotY: Math.PI / 2 },
+    { id: 'shelf_3', name: 'Estante_3', x: 21.5, z: -6.8, rotY: Math.PI / 2 },
+    { id: 'shelf_4', name: 'Estante_4', x: 23.6, z: -3.0, rotY: 0 },
+    { id: 'shelf_5', name: 'Estante_5', x: 23.6, z: 0.8, rotY: 0 },
+  ];
 
-  const { group: shelfGroup, slots: shelfSlots, priceTags: starterPriceTags } = createArchedShelf({
-    name: 'Estante_1',
-    whiteGlossMat,
-    goldTrimMat,
-    ledMat: warmLedMat,
-  });
-  shelfGroup.position.set(22.8, 0, -3.2);
+  starterShelfPlacements.forEach(({ id, name, x, z, rotY }) => {
+    const { group, slots, priceTags } = createArchedShelf({
+      name,
+      whiteGlossMat,
+      goldTrimMat,
+      ledMat: warmLedMat,
+    });
+    group.position.set(x, 0, z);
+    group.rotation.y = rotY;
 
-  registerInteractive(
-    shelfGroup,
-    {
-      id: 'shelf_1',
-      type: 'shelf',
-      stock: 0,
-      maxStock: SHELF_CAPACITY,
-      priceMultiplier: 1.0,
-      label: 'Reabastecer estante',
-    },
-    interactiveObjects,
-  );
-  starterPriceTags.forEach((tagEntry) => {
     registerInteractive(
-      tagEntry.tagGroup,
+      group,
       {
-        id: `shelf_1_price_${tagEntry.tierIdx}`,
-        type: 'shelf_price',
-        shelfId: 'shelf_1',
-        tierIdx: tagEntry.tierIdx,
-        productId: null,
-        label: 'Cambiar precio en estante',
+        id,
+        type: 'shelf',
+        stock: 0,
+        maxStock: SHELF_CAPACITY,
+        priceMultiplier: 1.0,
+        label: 'Reabastecer estante',
       },
       interactiveObjects,
     );
-  });
-  furnitureGroup.add(shelfGroup);
-  colliders.push(new THREE.Box3().setFromObject(shelfGroup));
+    priceTags.forEach((tagEntry) => {
+      registerInteractive(
+        tagEntry.tagGroup,
+        {
+          id: `${id}_price_${tagEntry.tierIdx}`,
+          type: 'shelf_price',
+          shelfId: id,
+          tierIdx: tagEntry.tierIdx,
+          productId: null,
+          label: 'Cambiar precio en estante',
+        },
+        interactiveObjects,
+      );
+    });
 
-  shelvesRegistry.set('shelf_1', {
-    id: 'shelf_1',
-    type: 'shelf_basic',
-    group: shelfGroup,
-    slots: shelfSlots,
-    priceTags: starterPriceTags,
-    capacity: SHELF_CAPACITY,
-    priceMultiplier: 1.0,
+    furnitureGroup.add(group);
+    colliders.push(new THREE.Box3().setFromObject(group));
+    shelvesRegistry.set(id, {
+      id,
+      type: 'shelf_basic',
+      group,
+      slots,
+      priceTags,
+      capacity: SHELF_CAPACITY,
+      priceMultiplier: 1.0,
+    });
+    starterShelfIds.push(id);
   });
 
-  // 3. Vitrina de cristal central
+  // 3. Vitrina de cristal en el lateral izquierdo
   const vitrinaGroup = createGlassShowcase({
     name: 'Vitrina_1',
     whiteGlossMat,
     goldTrimMat,
     ledMat: warmLedMat,
   });
-  vitrinaGroup.position.set(19.6, 0, 3.4);
+  vitrinaGroup.position.set(17.5, 0, -4.2);
+  vitrinaGroup.rotation.y = -Math.PI / 2;
   furnitureGroup.add(vitrinaGroup);
   colliders.push(new THREE.Box3().setFromObject(vitrinaGroup));
 
+  // Escaparates frontales junto al vidrio de entrada
+  [
+    { name: 'Escaparate_entrada_izquierdo', x: 11.7, z: -5.2 },
+    { name: 'Escaparate_entrada_derecho', x: 11.7, z: 5.0 },
+  ].forEach(({ name, x, z }) => {
+    const showcase = createGlassShowcase({
+      name,
+      whiteGlossMat,
+      goldTrimMat,
+      ledMat: warmLedMat,
+    });
+    showcase.position.set(x, 0, z);
+    furnitureGroup.add(showcase);
+    colliders.push(new THREE.Box3().setFromObject(showcase));
+  });
+
   // 4. Kiosco físico "Decoration"
   const decorationKiosk = createDecorationKioskMesh();
-  decorationKiosk.position.set(13.0, 0, 5.4);
+  decorationKiosk.position.set(19.4, 0, 6.9);
   registerInteractive(
     decorationKiosk,
     { id: 'decoration_kiosk', type: 'decoration', label: 'Abrir Decoration' },
@@ -2367,9 +3239,9 @@ export function buildInitialFurniture(scene) {
   furnitureGroup.add(decorationKiosk);
   colliders.push(new THREE.Box3().setFromObject(decorationKiosk));
 
-  // 5. Canastas rojas
+  // 5. Canastas rojas junto al ventanal derecho de entrada
   const basketsGroup = new THREE.Group();
-  basketsGroup.position.set(12.2, 0, 3.2);
+  basketsGroup.position.set(12.0, 0, 2.6);
 
   for (let i = 0; i < 4; i++) {
     const basket = new THREE.Group();
@@ -2397,9 +3269,10 @@ export function buildInitialFurniture(scene) {
   furnitureGroup.add(basketsGroup);
   colliders.push(new THREE.Box3().setFromObject(basketsGroup));
 
-  // 6. Escritorio con PC
+  // 6. Escritorio con PC orientado hacia el interior
   const pcGroup = new THREE.Group();
-  pcGroup.position.set(12.4, 0, -5.2);
+  pcGroup.position.set(12.8, 0, 6.8);
+  pcGroup.rotation.y = Math.PI / 2;
 
   const tabletop = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.07, 1.55), lightWoodMat);
   tabletop.position.set(0, 0.78, 0);
@@ -2529,7 +3402,9 @@ export function buildInitialFurniture(scene) {
     }
 
     let node = null;
-    if (itemType === 'glass_showcase') {
+    if (itemType.startsWith('decor_') && itemType !== 'decor_rug') {
+      node = createDecorationMesh(itemType);
+    } else if (itemType === 'glass_showcase') {
       node = createGlassShowcase({ name: id, whiteGlossMat, goldTrimMat, ledMat: warmLedMat });
     } else if (itemType === 'vanity_mirror') {
       node = createVanityMirrorStation();
@@ -2719,8 +3594,15 @@ export function buildInitialFurniture(scene) {
   function spawnSavedPlacedItems(savedList = []) {
     if (!Array.isArray(savedList)) return;
     savedList.forEach((item) => {
-      if (!item || !item.id || !item.type) return;
-      spawnPlacedItem(item);
+      if (!item || !item.id || !item.type || !FURNITURE_SPECS[item.type]) return;
+      spawnPlacedItem({
+        ...item,
+        rotY: Number.isFinite(item.rotY)
+          ? Number(item.rotY)
+          : Number.isFinite(item.rotationY)
+            ? Number(item.rotationY)
+            : 0,
+      });
     });
   }
 
@@ -2832,15 +3714,97 @@ export function buildInitialFurniture(scene) {
     }
   }
 
+  function syncSellPlacementButton() {
+    if (typeof document === 'undefined') return;
+    const bar = document.getElementById('placement-bar');
+    if (!bar) return;
+    const actionsEl = bar.querySelector('.placement-actions');
+    if (!actionsEl) return;
+
+    let sellBtn = document.getElementById('placement-sell-btn');
+    const current = placementState.current;
+    const spec = current ? FURNITURE_SPECS[current.itemType] : null;
+    const canSell = Boolean(
+      placementState.active &&
+        current?.mode === 'relocate' &&
+        current?.existingId &&
+        spec &&
+        (spec.category === 'prop' || spec.category === 'rug') &&
+        (spec.cost || 0) > 0,
+    );
+
+    if (!canSell) {
+      if (sellBtn) sellBtn.style.display = 'none';
+      return;
+    }
+
+    const refund = Math.round((spec.cost * 0.5) * 100) / 100;
+    if (!sellBtn) {
+      sellBtn = document.createElement('button');
+      sellBtn.id = 'placement-sell-btn';
+      sellBtn.type = 'button';
+      sellBtn.className = 'placement-sell-btn';
+      sellBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sellActiveRelocatedItem();
+      });
+      actionsEl.appendChild(sellBtn);
+    }
+    sellBtn.textContent = `Guardar/Vender (${formatMoney(refund)})`;
+    sellBtn.style.display = 'inline-flex';
+  }
+
+  function sellPlacedItem(itemId) {
+    const rec = placedItemsMap.get(itemId);
+    if (!rec) return { ok: false, reason: 'not_found' };
+    const spec = FURNITURE_SPECS[rec.type];
+    const refund = Math.round((((spec?.cost || 150) * 0.5) + Number.EPSILON) * 100) / 100;
+    const points = spec?.decorPoints || 0;
+
+    removePlacedItemVisual(itemId);
+    removePlacedItem(itemId);
+    if (refund > 0) addMoney(refund);
+    if (points > 0) addDecorScore(-points);
+
+    return { ok: true, id: itemId, refund, pointsLost: points };
+  }
+
+  function sellActiveRelocatedItem() {
+    if (!placementState.active || !placementState.current) return { ok: false };
+    const current = placementState.current;
+    if (current.mode !== 'relocate' || !current.existingId) return { ok: false };
+
+    const res = sellPlacedItem(current.existingId);
+    if (res.ok) {
+      clearGhostPreview();
+      placementState.active = false;
+      placementState.current = null;
+      activateNextInQueue();
+    }
+    return res;
+  }
+
   function notifyPlacementChange() {
+    syncSellPlacementButton();
     if (typeof placementState.callbacks?.onStateChange === 'function') {
+      const spec = placementState.current ? FURNITURE_SPECS[placementState.current.itemType] : null;
+      const canSell = Boolean(
+        placementState.active &&
+          placementState.current?.mode === 'relocate' &&
+          spec &&
+          (spec.category === 'prop' || spec.category === 'rug') &&
+          (spec.cost || 0) > 0,
+      );
       placementState.callbacks.onStateChange({
         active: placementState.active,
         itemType: placementState.current?.itemType || null,
         label: placementState.current
-          ? (FURNITURE_SPECS[placementState.current.itemType]?.label || placementState.current.itemType)
+          ? (spec?.label || placementState.current.itemType)
           : '',
         mode: placementState.current?.mode || 'new',
+        existingId: placementState.current?.existingId || null,
+        canSell,
+        sellRefund: canSell ? Math.round((spec.cost * 0.5) * 100) / 100 : 0,
         remaining: placementState.queue.length + (placementState.current ? 1 : 0),
         valid: placementState.valid,
         reason: placementState.reason,
@@ -3192,8 +4156,8 @@ export function buildInitialFurniture(scene) {
   let carriedBox = null;
   let boxSeq = 1;
 
-  const RECEPTION_XS = [12.85, 13.65, 14.45];
-  const RECEPTION_ZS = [-3.35, -2.55, -1.75, -0.95, -0.15, 0.65, 1.45];
+  const RECEPTION_XS = [21.8, 22.6, 23.4];
+  const RECEPTION_ZS = [6.4];
 
   function findNextBoxPosition() {
     const activeBoxes = Array.from(boxesById.values()).filter(
@@ -3219,7 +4183,7 @@ export function buildInitialFurniture(scene) {
         }
       }
     }
-    return { x: 13.65, y: 0.05, z: 0.25 };
+    return { x: 22.6, y: 0.05, z: 6.4 };
   }
 
   const innerCardboardMat = new THREE.MeshStandardMaterial({
@@ -3456,7 +4420,7 @@ export function buildInitialFurniture(scene) {
     return createSupplyBoxMesh(id, productId, qty, maxQty, pos, options);
   }
 
-  createSupplyBoxMesh('box_starter', 'blush', 8, 8, { x: 13.8, y: 0.05, z: -3.8 });
+  createSupplyBoxMesh('box_starter', 'blush', 8, 8, { x: 21.8, y: 0.05, z: 6.4 });
 
   scene.add(furnitureGroup);
 
@@ -3582,13 +4546,24 @@ export function buildInitialFurniture(scene) {
       });
     }
 
+    const starterShelves = starterShelfIds
+      .map((shelfId) => shelvesRegistry.get(shelfId))
+      .filter(Boolean);
+
     Object.values(productsMap || {}).forEach((prod) => {
       if (!prod || !prod.shelfStock) return;
       const totalSaved = Math.max(0, Math.floor(Number(prod.shelfStock) || 0));
       const alreadyInPlaced = placedTotalsByProduct[prod.id] || 0;
       const unitsForStarter = Math.max(0, totalSaved - alreadyInPlaced);
       for (let i = 0; i < unitsForStarter; i++) {
-        if (!addUnitToShelfSlot(prod.id, 'shelf_1')) break;
+        const shelf = starterShelves
+          .filter((entry) => entry.slots.some((slot) => slot.productId === null))
+          .sort((a, b) => {
+            const aFilled = a.slots.filter((slot) => slot.productId !== null).length / a.capacity;
+            const bFilled = b.slots.filter((slot) => slot.productId !== null).length / b.capacity;
+            return aFilled - bFilled;
+          })[0];
+        if (!shelf || !addUnitToShelfSlot(prod.id, shelf.id)) break;
       }
     });
     refreshAllPriceTags(productsMap);
@@ -3951,9 +4926,7 @@ export function buildInitialFurniture(scene) {
 
   function updateAutoStorageRackPosition() {
     if (!autoStorageRack) return;
-    const rx = (activeStoreBounds?.maxX ?? 25.0) - 1.05;
-    const rz = (activeStoreBounds?.maxZ ?? 8.0) - 2.35;
-    autoStorageRack.position.set(rx, 0, rz);
+    autoStorageRack.position.set(20.65, 0, 6.7);
     if (autoStorageCollider) {
       autoStorageCollider.setFromObject(autoStorageRack);
     }
@@ -4067,6 +5040,7 @@ export function buildInitialFurniture(scene) {
           free,
           capacity: entry.capacity,
           worldPos: entry.group.position.clone(),
+          rotY: entry.group.rotation.y,
         };
       }
     });
@@ -4191,6 +5165,8 @@ export function buildInitialFurniture(scene) {
     bindPlacementCallbacks,
     startPlacementMode,
     startRelocatePlacedItem,
+    sellPlacedItem,
+    sellActiveRelocatedItem,
     setPlacementPointerNdc,
     updatePlacement,
     rotatePlacement,
@@ -4198,7 +5174,7 @@ export function buildInitialFurniture(scene) {
     cancelPlacement,
     isPlacementActive: () => placementState.active,
     checkoutCounterInfo: {
-      conveyorWorldCenter: new THREE.Vector3(16.5, 0.965, -1.72),
+      conveyorWorldCenter: new THREE.Vector3(15.52, 0.965, 5.6),
       terminalGroup,
       checkoutGroup,
     },

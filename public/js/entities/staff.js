@@ -10,9 +10,9 @@ import {
 let staffAudioCtx = null;
 
 const COURIER_PATROL_SPOTS = [
-  { x: 14.3, z: -4.6 },
-  { x: 14.8, z: -0.4 },
-  { x: 14.2, z: -3.2 },
+  { x: 20.1, z: 5.0 },
+  { x: 19.9, z: 4.2 },
+  { x: 21.2, z: 4.2 },
 ];
 
 function playCashierBeep() {
@@ -321,8 +321,8 @@ export class StaffManager {
         skinColor: 0xf5cba7,
         accentColor: 0x38bdf8,
       });
-      rig.root.position.set(15.42, 0, -2.18);
-      rig.root.rotation.y = Math.PI / 2;
+      rig.root.position.set(16.0, 0, 6.8);
+      rig.root.rotation.y = Math.PI;
       this.group.add(rig.root);
       this.cashier = {
         rig,
@@ -340,8 +340,8 @@ export class StaffManager {
         skinColor: 0xd99b66,
         accentColor: 0xfb923c,
       });
-      rig.root.position.set(14.3, 0, -4.6);
-      rig.root.rotation.y = Math.PI * 0.25;
+      rig.root.position.set(20.1, 0, 5.0);
+      rig.root.rotation.y = Math.PI / 2;
       this.group.add(rig.root);
       this.courier = {
         rig,
@@ -357,7 +357,7 @@ export class StaffManager {
 
     if (GameState.staff?.makeupArtist && !this.makeupArtist) {
       const station = buildMakeupArtistStation();
-      station.position.set(16.2, 0, 5.95);
+      station.position.set(13.5, 0, -4.4);
       this.group.add(station);
       this.makeupStation = station;
 
@@ -375,8 +375,8 @@ export class StaffManager {
         accentColor: 0xff2e93,
         hasLipstick: true,
       });
-      rig.root.position.set(17.15, 0, 5.45);
-      rig.root.rotation.y = -Math.PI * 0.65;
+      rig.root.position.set(14.45, 0, -4.4);
+      rig.root.rotation.y = -Math.PI / 2;
       this.group.add(rig.root);
 
       this.makeupArtist = {
@@ -386,8 +386,8 @@ export class StaffManager {
         serviceTimer: 0,
         activeCustomer: null,
         animPhase: 0,
-        customerSpot: { x: 16.2, z: 4.82 },
-        lookAt: { x: 16.2, z: 6.1 },
+        customerSpot: { x: 13.5, z: -5.02 },
+        lookAt: { x: 13.5, z: -4.4 },
       };
     }
   }
@@ -541,8 +541,10 @@ export class StaffManager {
         return;
       }
       m.targetShelf = shelf;
-      const approachX = Math.max(12.8, shelf.worldPos.x - 1.15);
-      const approachZ = shelf.worldPos.z;
+      const approachOffset = new THREE.Vector3(-1.15, 0, 0)
+        .applyAxisAngle(new THREE.Vector3(0, 1, 0), shelf.rotY || 0);
+      const approachX = Math.max(12.8, shelf.worldPos.x + approachOffset.x);
+      const approachZ = shelf.worldPos.z + approachOffset.z;
       const arrived = this._moveRigToward(m.rig, approachX, approachZ, moveSpeed, dt, m);
       if (arrived) {
         m.state = 'RESTOCKING';
